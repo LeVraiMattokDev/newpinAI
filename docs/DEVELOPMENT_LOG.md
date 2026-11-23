@@ -12,9 +12,12 @@ Living tracker so work can resume after an interruption. Newest entries at the t
 | Providers (Mistral streaming, demo provider, registry) | done; Mistral path unit-tested with mocked HTTP, **not yet called live** (needs the owner's key) |
 | Chat API (send/edit/regenerate/stop, SSE, titles) | done, smoke-tested in demo mode |
 | Admin service + server actions | done |
-| Marketing site | built by agent — under review |
-| Chat UI / Auth+Account UI / Admin UI | in progress (agents) |
-| Visual audit / security review | pending |
+| Marketing site | built; audit round 1 fixes in progress |
+| Chat UI / Auth+Account UI / Admin UI | built, e2e-tested in demo mode |
+| Core review (Fable 5.2) | done — all Critical/High fixed (docs/reviews/core-review-1.md) |
+| Visual audit round 1 | public: done (docs/reviews/visual-audit-1-public.md) → fixing; app: in progress |
+| Accessibility (axe, WCAG 2.1 AA serious/critical) | clean on all public, account, chat and admin pages |
+| CI | workflow written; GitHub refuses to start jobs (account billing / spending limit) — runs locally |
 
 ## Decisions
 
@@ -36,9 +39,14 @@ Living tracker so work can resume after an interruption. Newest entries at the t
 - `tsx` scripts with top-level await need `.mts`.
 - Next dev servers can't share one `.next` dir → a single shared dev server on 127.0.0.1:3000 for all agents.
 
+## Review fixes applied (core-review-1)
+
+C1/H1/M3: chat pipeline now plans read-only → reserves → commits under a per-conversation advisory lock → streams → settles in `finally`; commit failure releases the reservation; deleting a conversation aborts its generation first; settlement tolerates a deleted message. H2: orphan provider charge happens inside `settleCredits` (single transition). H3: first-byte timeout cleared on headers + 120 s idle watchdog. H4: `periodReserved` always decremented. H5: `heartbeat_at` column bumped every 2 s; stale detection uses it. M2: bootstrap drops sessions/reset tokens of a pre-registered owner email. M4: streams without `[DONE]`/finish reason or with in-stream errors are failures. M5: forgot-password no longer awaits mail (timing); rate-limit IPs only trusted with TRUST_PROXY. M6: context budget respects the model window; token estimate counts non-ASCII chars as 1 token. L1, L3, L4, L6 fixed. Not changed: M1 (subscription slots are a policy cap, serving is gated separately — documented), L2 (admins are trusted to use the owner's plan key), L5, L7 (single instance; documented in ARCHITECTURE.md).
+
 ## Tests
 
 - `pnpm test`: 19 unit/integration tests — money, windows, titles, Mistral SSE parsing (thinking chunks, usage, stream_options fallback, error mapping), credit ledger (no-plan refusal, settle/idempotence, **25 concurrent reservations never exceed the allowance**, max-token shrinking, provider reserve, plan-key lock-out, weekly renewal, orphan release).
+- `pnpm test:e2e`: API suite (13: auth, reset, CSRF, no-plan refusal, send/regenerate/edit/rename/delete/search, stop, provider failure simulation, quota exhaustion + weekly renewal, concurrent sends, IDOR, admin protection, anonymous 401), UI suite (5: landing/pricing, browser sign-up → blocked → plan → chat with table → reload persistence, Stop button, admin redirect, private-page redirect), a11y suite (axe on 22 page/theme combinations).
 - Smoke: demo chat stream end-to-end via curl (meta → reasoning → text → done), usage summary, conversation list + auto-title.
 
 ## Dev accounts (local database only — wiped before hand-off)
