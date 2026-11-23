@@ -73,6 +73,7 @@ export function ConfirmAction({
   disabled,
   children,
   requireText,
+  onDone,
 }: {
   label: string;
   title: string;
@@ -87,6 +88,8 @@ export function ConfirmAction({
   children?: React.ReactNode;
   /** Typed confirmation (e.g. the account label). */
   requireText?: string;
+  /** Called after success, for callers whose button unmounts once the state flips. */
+  onDone?: (message: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -94,11 +97,13 @@ export function ConfirmAction({
   const close = () => {
     setOpen(false);
     setTyped("");
-    reset();
   };
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <Button variant={variant} size={size} disabled={disabled} onClick={() => setOpen(true)}>
+      <Button variant={variant} size={size} disabled={disabled} onClick={() => {
+          reset();
+          setOpen(true);
+        }}>
         {label}
       </Button>
       {!open ? <Feedback done={done} /> : null}
@@ -118,7 +123,10 @@ export function ConfirmAction({
               disabled={requireText !== undefined && typed !== requireText}
               onClick={async () => {
                 const r = await run(onConfirm, okMessage);
-                if (r.ok) setOpen(false);
+                if (r.ok) {
+                  setOpen(false);
+                  onDone?.(okMessage ?? "Saved");
+                }
               }}
             >
               {confirmLabel}

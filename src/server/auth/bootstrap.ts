@@ -47,9 +47,12 @@ export async function createFirstAdmin(input: { token: string; name: string; ema
     await tx.execute(sql`select pg_advisory_xact_lock(424242)`);
     const [already] = await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.role, "admin")).limit(1);
     if (already) throw new AppError("not_found", "Setup is already complete.");
-    const [existing] = await tx.select().from(schema.users).where(eq(schema.users.email, input.email)).limit(1);
+    const [existing] = await tx.select().from(schema.users).where(sql`lower(${schema.users.email}) = ${input.email.toLowerCase()}`).limit(1);
     if (existing) {
-      const [u] = await tx.update(schema.users).set({ role: "admin", passwordHash, name: input.name }).where(eq(schema.users.id, existing.id)).returning();
+      // Someone may have pre-registered this email: drop their sessions and reset links.
+      await tx.delete(schema.sessions).where(eq(schema.sessions.userId, existing.id));
+      await tx.delete(schema.passwordResetTokens).where(eq(schema.passwordResetTokens.userId, existing.id));
+      const [u] = await tx.update(schema.users).set({ role: "admin", passwordHash, name: input.name, status: "active" }).where(eq(schema.users.id, existing.id)).returning();
       return u!;
     }
     const [u] = await tx.insert(schema.users).values({ name: input.name, email: input.email, passwordHash, role: "admin" }).returning();

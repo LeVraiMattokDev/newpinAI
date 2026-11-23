@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import { FormError } from "./form-error";
 import { PasswordField } from "./password-field";
 
 export function SetupForm() {
+  const router = useRouter();
   const [token, setToken] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -23,7 +25,8 @@ export function SetupForm() {
     setFields({});
     const res = await sendJson("/api/auth/setup", { token, name, email, password });
     if (res.ok) {
-      window.location.assign("/admin");
+      router.replace("/admin");
+      router.refresh();
       return;
     }
     setBusy(false);

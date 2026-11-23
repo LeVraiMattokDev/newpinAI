@@ -206,6 +206,7 @@ export async function setUserStatus(actor: SessionUser, userId: string, status: 
 export async function setUserRole(actor: SessionUser, userId: string, role: "user" | "admin") {
   if (actor.id === userId && role !== "admin") throw new AppError("invalid_input", "You cannot remove your own administrator role.");
   await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(4244)`); // serialize role changes (never zero admins)
     if (role === "user") {
       const [{ n }] = (await tx.select({ n: count() }).from(schema.users).where(eq(schema.users.role, "admin"))) as [{ n: number }];
       if (Number(n) <= 1) throw new AppError("invalid_input", "PinAI needs at least one administrator.");

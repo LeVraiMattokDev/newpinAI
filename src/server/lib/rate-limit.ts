@@ -7,7 +7,11 @@ import { AppError } from "./errors";
  */
 const buckets = new Map<string, number[]>();
 
-export function rateLimit(key: string, limit: number, windowMs: number) {
+// Development/test servers are exercised by automated suites; production limits are exact.
+const multiplier = process.env.NODE_ENV === "production" ? 1 : 50;
+
+export function rateLimit(key: string, baseLimit: number, windowMs: number) {
+  const limit = baseLimit * multiplier;
   const now = Date.now();
   const hits = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
   if (hits.length >= limit) {

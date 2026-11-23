@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, lt, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import type { Tx } from "@/server/db";
 import { AppError } from "@/server/lib/errors";
@@ -112,7 +112,13 @@ export async function hasActiveSubscription(userId: string, tx?: Tx) {
   const [row] = await (tx ?? db)
     .select({ id: schema.subscriptions.id })
     .from(schema.subscriptions)
-    .where(and(eq(schema.subscriptions.userId, userId), eq(schema.subscriptions.status, "active")))
+    .where(
+      and(
+        eq(schema.subscriptions.userId, userId),
+        eq(schema.subscriptions.status, "active"),
+        or(isNull(schema.subscriptions.currentPeriodEnd), gt(schema.subscriptions.currentPeriodEnd, new Date())),
+      ),
+    )
     .limit(1);
   return Boolean(row);
 }
@@ -136,9 +142,22 @@ export async function subscriptionCapacity(tx?: Tx) {
 
 export type PricedModel = Pick<schema.Model, "slug" | "inputPrice" | "outputPrice" | "maxOutputTokens">;
 
+/**
+ * Conservative token estimate: ~3 ASCII characters per token, and one token per
+ * non-ASCII character (CJK and other scripts tokenize far denser than English).
+ */
+export function estimateTokens(text: string): number {
+  let ascii = 0;
+  let other = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) ascii++;
+    else other++;
+  }
+  return Math.ceil(ascii / 3) + other;
+}
+
 export function estimateInputTokens(texts: string[]): number {
-  // Conservative: ~3 characters per token plus per-message overhead.
-  return texts.reduce((n, t) => n + Math.ceil(t.length / 3) + 8, 16);
+  return texts.reduce((n, t) => n + estimateTokens(t) + 8, 16);
 }
 
 export type Reservation = {
@@ -245,68 +264,106 @@ export type Settlement = {
   errorCode?: string | null;
   messageId?: string | null;
   needsReconciliation?: boolean;
+  /**
+   * Amount added to the provider ledger. Defaults to `cost` (0 for demo traffic).
+   * Orphaned reservations charge the provider conservatively while charging the user nothing.
+   */
+  providerCharge?: number;
+  /** "released": the request never reached the provider (nothing billed anywhere). */
+  status?: "settled" | "released";
 };
 
 /** Replace a reservation with the real (or clearly-flagged estimated) cost. Idempotent. */
-export async function settleCredits(eventId: string, s: Settlement) {
-  await db.transaction(async (tx) => {
+export async function settleCredits(eventId: string, s: Settlement): Promise<boolean> {
+  return db.transaction(async (tx) => {
     const [event] = await tx.select().from(schema.usageEvents).where(eq(schema.usageEvents.id, eventId)).for("update");
-    if (!event || event.status !== "reserved") return;
+    if (!event || event.status !== "reserved") return false;
     const wallet = await lockWallet(tx, event.userId);
     const sameWalletWindow = event.walletPeriodStart?.getTime() === wallet.periodStart.getTime();
     await tx
       .update(schema.creditWallets)
       .set({
+        // Reservations are always released, whatever window they were taken in.
         reserved: sql`greatest(0, ${schema.creditWallets.reserved} - ${event.reservedAmount})`,
         // Usage from a window that already rolled over is recorded but not charged to the new week.
         used: sameWalletWindow ? sql`${schema.creditWallets.used} + ${s.cost}` : schema.creditWallets.used,
       })
       .where(eq(schema.creditWallets.userId, event.userId));
 
-    // Demo traffic never touches the provider budget.
-    if (event.providerAccountId && s.costSource !== "demo") {
-      const acct = await lockProviderAccount(tx, event.providerAccountId);
-      const sameProviderWindow = event.providerPeriodStart?.getTime() === acct.periodStart.getTime();
-      await tx
-        .update(schema.providerAccounts)
-        .set({
-          periodReserved: sameProviderWindow
-            ? sql`greatest(0, ${schema.providerAccounts.periodReserved} - ${event.reservedAmount})`
-            : schema.providerAccounts.periodReserved,
-          periodUsed: sameProviderWindow ? sql`${schema.providerAccounts.periodUsed} + ${s.cost}` : schema.providerAccounts.periodUsed,
-        })
-        .where(eq(schema.providerAccounts.id, acct.id));
+    if (event.providerAccountId) {
+      const [exists] = await tx
+        .select({ id: schema.providerAccounts.id })
+        .from(schema.providerAccounts)
+        .where(eq(schema.providerAccounts.id, event.providerAccountId));
+      if (exists) {
+        const acct = await lockProviderAccount(tx, event.providerAccountId);
+        const sameProviderWindow = event.providerPeriodStart?.getTime() === acct.periodStart.getTime();
+        const charge = s.status === "released" ? 0 : (s.providerCharge ?? (s.costSource === "demo" ? 0 : s.cost));
+        await tx
+          .update(schema.providerAccounts)
+          .set({
+            periodReserved: sql`greatest(0, ${schema.providerAccounts.periodReserved} - ${event.reservedAmount})`,
+            periodUsed: sameProviderWindow ? sql`${schema.providerAccounts.periodUsed} + ${charge}` : schema.providerAccounts.periodUsed,
+          })
+          .where(eq(schema.providerAccounts.id, acct.id));
+      }
     }
 
+    let messageId: string | null = s.messageId ?? event.messageId;
+    if (messageId) {
+      const [m] = await tx.select({ id: schema.messages.id }).from(schema.messages).where(eq(schema.messages.id, messageId));
+      if (!m) messageId = null; // the message was deleted meanwhile
+    }
     await tx
       .update(schema.usageEvents)
       .set({
-        status: "settled",
+        status: s.status ?? "settled",
         cost: s.cost,
         costSource: s.costSource,
         inputTokens: s.inputTokens,
         outputTokens: s.outputTokens,
         outcome: s.outcome,
         errorCode: s.errorCode ?? null,
-        messageId: s.messageId ?? event.messageId,
+        messageId,
         needsReconciliation: s.needsReconciliation ?? s.costSource === "estimated",
         settledAt: new Date(),
       })
       .where(eq(schema.usageEvents.id, eventId));
+    return true;
   });
 }
 
+/** Release a reservation whose request never reached the provider. */
+export function releaseReservation(eventId: string, errorCode: string) {
+  return settleCredits(eventId, {
+    cost: 0,
+    costSource: "estimated",
+    inputTokens: 0,
+    outputTokens: 0,
+    outcome: "failed",
+    errorCode,
+    needsReconciliation: false,
+    status: "released",
+  });
+}
+
+/** Keep a long-running generation from being treated as orphaned. */
+export async function heartbeat(eventId: string) {
+  await db.update(schema.usageEvents).set({ heartbeatAt: new Date() }).where(eq(schema.usageEvents.id, eventId));
+}
+
 /**
- * Release reservations orphaned by a crashed or killed process.
- * The user is not charged; the provider ledger conservatively keeps the reserved
- * amount (the provider may have billed it) and the event is flagged for reconciliation.
+ * Release reservations orphaned by a crashed or killed process (no heartbeat for
+ * 15 minutes). The user is not charged; the provider ledger conservatively keeps
+ * the reserved amount (the provider may have billed it) and the event is flagged.
+ * Safe under concurrency: settleCredits only transitions a still-reserved event once.
  */
 export async function releaseStaleReservations() {
   const cutoff = new Date(Date.now() - STALE_RESERVATION_MS);
   const stale = await db
-    .select({ id: schema.usageEvents.id, providerAccountId: schema.usageEvents.providerAccountId, amount: schema.usageEvents.reservedAmount })
+    .select({ id: schema.usageEvents.id, amount: schema.usageEvents.reservedAmount })
     .from(schema.usageEvents)
-    .where(and(eq(schema.usageEvents.status, "reserved"), lt(schema.usageEvents.createdAt, cutoff)))
+    .where(and(eq(schema.usageEvents.status, "reserved"), sql`coalesce(${schema.usageEvents.heartbeatAt}, ${schema.usageEvents.createdAt}) < ${cutoff.toISOString()}::timestamptz`))
     .limit(50);
   for (const e of stale) {
     await settleCredits(e.id, {
@@ -317,15 +374,7 @@ export async function releaseStaleReservations() {
       outcome: "failed",
       errorCode: "orphaned_reservation",
       needsReconciliation: true,
+      providerCharge: e.amount,
     });
-    if (e.providerAccountId) {
-      await db.transaction(async (tx) => {
-        await lockProviderAccount(tx, e.providerAccountId!);
-        await tx
-          .update(schema.providerAccounts)
-          .set({ periodUsed: sql`${schema.providerAccounts.periodUsed} + ${e.amount}` })
-          .where(eq(schema.providerAccounts.id, e.providerAccountId!));
-      });
-    }
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
@@ -8,6 +9,7 @@ import { FormError } from "./form-error";
 import { PasswordField } from "./password-field";
 
 export function SignUpForm() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +31,8 @@ export function SignUpForm() {
     setBusy(true);
     const res = await sendJson("/api/auth/sign-up", { name, email, password });
     if (res.ok) {
-      window.location.assign("/chat");
+      router.replace("/chat");
+      router.refresh();
       return;
     }
     setBusy(false);

@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "@phosphor-icons/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -26,6 +26,7 @@ export function Dialog({
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -43,7 +44,7 @@ export function Dialog({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       className={cn(
         "m-auto w-[calc(100%-32px)] max-w-md border border-line bg-surface p-0 text-fg backdrop:bg-[var(--scrim)]",
         "opacity-0 transition-[opacity,translate] duration-[160ms] ease-[var(--ease-out)] open:translate-y-0 open:opacity-100 starting:open:translate-y-1 starting:open:opacity-0",
@@ -52,7 +53,7 @@ export function Dialog({
     >
       <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
         <div>
-          <h2 id="dialog-title" className="text-base font-semibold">
+          <h2 id={titleId} className="text-base font-semibold">
             {title}
           </h2>
           {description ? <div className="mt-1 text-sm text-fg-2">{description}</div> : null}

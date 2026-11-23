@@ -286,6 +286,8 @@ export const usageEvents = pgTable(
     outcome: text("outcome").$type<"completed" | "stopped" | "failed">(),
     errorCode: text("error_code"),
     needsReconciliation: boolean("needs_reconciliation").notNull().default(false),
+    /** Bumped while a generation is streaming; stale detection uses it instead of created_at. */
+    heartbeatAt: timestamp("heartbeat_at", { withTimezone: true }),
     createdAt: createdAt(),
     settledAt: timestamp("settled_at", { withTimezone: true }),
   },

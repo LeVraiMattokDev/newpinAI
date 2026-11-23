@@ -65,7 +65,7 @@ export async function autoTitle(user: SessionUser, conversationId: string) {
         isAdmin: user.role === "admin",
         model: route.model,
         inputTokens,
-        requestedMaxTokens: 24,
+        requestedMaxTokens: 300, // room for models that always think before answering
         providerAccountId: route.account?.id ?? null,
         conversationId,
         kind: "title",

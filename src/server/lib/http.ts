@@ -61,6 +61,13 @@ export function handler<Ctx>(fn: (req: Request, ctx: Ctx) => Promise<Response>) 
   };
 }
 
+/**
+ * Client IP for rate limiting. Forwarded headers are only trusted behind a proxy
+ * (TRUST_PROXY=true); otherwise a client could spoof them to dodge limits.
+ */
 export function clientIp(req: Request): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
+  if (process.env.TRUST_PROXY === "true") {
+    return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  }
+  return "direct";
 }

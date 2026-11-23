@@ -50,7 +50,7 @@ export default async function OverviewPage() {
             </Row>
             <Row label="Monthly recurring revenue" note="Theoretical — payments not live">{mrr}</Row>
             <Row label="Requests, 7 days">{t.requests7d}</Row>
-            <Row label="Provider errors, 7 days" accent={attention === "errors"} note={t.providerErrors7d ? <Link href="/admin/provider#events" className="text-accent">View events</Link> : undefined}>
+            <Row label="Provider errors, 7 days" accent={attention === "errors"} note={t.providerErrors7d ? <Link href="/admin/provider#events" className="text-fg-2 underline">View events</Link> : undefined}>
               {t.providerErrors7d}
             </Row>
           </div>

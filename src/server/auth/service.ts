@@ -75,11 +75,12 @@ export async function requestPasswordReset(email: string) {
   const token = randomToken(32);
   await db.insert(schema.passwordResetTokens).values({ id: sha256(token), userId: user.id, expiresAt: new Date(Date.now() + RESET_TTL_MS) });
   const link = `${env.APP_URL}/reset-password?token=${encodeURIComponent(token)}`;
-  await sendMail({
+  // Not awaited: response time must not reveal whether the account exists.
+  void sendMail({
     to: user.email,
     subject: "Reset your PinAI password",
     text: `Hi ${user.name},\n\nSomeone (hopefully you) asked to reset the password of your PinAI account.\nOpen this link within one hour to choose a new password:\n\n${link}\n\nIf you did not ask for this, you can ignore this email.\n\nPinAI`,
-  });
+  }).catch(() => {});
   await audit({ actorId: user.id, action: "user.password_reset_requested", targetType: "user", targetId: user.id });
 }
 

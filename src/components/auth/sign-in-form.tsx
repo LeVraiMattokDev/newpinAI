@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { FormError } from "./form-error";
 import { PasswordField } from "./password-field";
 
 export function SignInForm({ next }: { next: string }) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,8 +25,8 @@ export function SignInForm({ next }: { next: string }) {
     setFields({});
     const res = await sendJson("/api/auth/sign-in", { email, password });
     if (res.ok) {
-      // Full navigation so server components pick up the new session cookie.
-      window.location.assign(next);
+      router.replace(next);
+      router.refresh();
       return;
     }
     setBusy(false);

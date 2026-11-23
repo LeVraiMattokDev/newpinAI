@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/server/auth/guards";
 import { deleteConversation, getConversation, updateConversation } from "@/server/chat/queries";
+import { abortConversation } from "@/server/chat/service";
 import { handler, parseJson } from "@/server/lib/http";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -24,6 +25,8 @@ export const PATCH = handler(async (req: Request, ctx: Ctx) => {
 /** DELETE /api/conversations/:id */
 export const DELETE = handler(async (_req: Request, ctx: Ctx) => {
   const user = await requireUser();
-  await deleteConversation(user.id, id.parse((await ctx.params).id));
+  const conversationId = id.parse((await ctx.params).id);
+  abortConversation(user.id, conversationId); // settle any in-flight generation before the rows disappear
+  await deleteConversation(user.id, conversationId);
   return NextResponse.json({ ok: true });
 });

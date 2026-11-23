@@ -91,7 +91,7 @@ export function Row({ label, children, note, accent, className }: { label: React
     <div className={cn("flex min-h-8 items-baseline justify-between gap-4 border-b border-line py-1.5", className)}>
       <dt className="text-sm text-fg-2">{label}</dt>
       <dd className="min-w-0 text-right">
-        <span className={cn("font-mono text-[13px] break-words", accent ? "text-accent" : "text-fg")}>{children}</span>
+        <span className={cn("font-mono text-[13px] break-words [&_span]:font-sans", accent ? "text-accent" : "text-fg")}>{children}</span>
         {note ? <span className="block text-xs text-fg-3">{note}</span> : null}
       </dd>
     </div>

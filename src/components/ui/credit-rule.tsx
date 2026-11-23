@@ -18,8 +18,10 @@ export function CreditRule({
   label = "Credit remaining this week",
 }: {
   allowance: number; // µ$
-  remaining: number; // µ$
-  reserved?: number; // µ$ currently held by in-flight generations
+  /** Spendable balance in µ$, EXCLUDING reservations (allowance − used − reserved). */
+  remaining: number;
+  /** µ$ currently held by in-flight generations; drawn as a hatch just right of the pin. */
+  reserved?: number;
   variant?: "full" | "compact";
   className?: string;
   label?: string;
@@ -27,7 +29,7 @@ export function CreditRule({
   const reduce = useReducedMotion();
   const safeAllowance = Math.max(1, allowance);
   const pct = Math.min(100, Math.max(0, (remaining / safeAllowance) * 100));
-  const reservedPct = Math.min(pct, Math.max(0, (reserved / safeAllowance) * 100));
+  const reservedPct = Math.min(100 - pct, Math.max(0, (reserved / safeAllowance) * 100));
   const dollars = Math.max(1, Math.round(allowance / 1_000_000));
   const tickCount = Math.min(dollars, 40);
   const compact = variant === "compact";
@@ -60,7 +62,7 @@ export function CreditRule({
             compact ? "top-[9px]" : "top-[23px]",
           )}
           initial={false}
-          animate={{ left: `${pct - reservedPct}%`, width: `${reservedPct}%` }}
+          animate={{ left: `${pct}%`, width: `${reservedPct}%` }}
           transition={{ duration: reduce ? 0 : 0.16 }}
         />
       ) : null}
