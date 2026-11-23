@@ -57,6 +57,8 @@ export type MessageDTO = {
   outputTokens: number | null;
   cost: number | null;
   durationMs: number | null;
+  /** True when the cost was estimated because the provider did not report usage. */
+  costEstimated: boolean;
   createdAt: string;
 };
 
@@ -70,6 +72,14 @@ export async function getConversation(userId: string, id: string) {
     .limit(1);
   if (!conv) throw new AppError("not_found", "Conversation not found.");
   const msgs = await db.select().from(schema.messages).where(eq(schema.messages.conversationId, id)).orderBy(asc(schema.messages.position));
+  const estimated = new Set(
+    (
+      await db
+        .select({ messageId: schema.usageEvents.messageId })
+        .from(schema.usageEvents)
+        .where(and(eq(schema.usageEvents.conversationId, id), eq(schema.usageEvents.costSource, "estimated")))
+    ).map((r) => r.messageId),
+  );
   const messages: MessageDTO[] = msgs.map((m) => ({
     id: m.id,
     position: m.position,
@@ -85,6 +95,7 @@ export async function getConversation(userId: string, id: string) {
     outputTokens: m.outputTokens,
     cost: m.cost,
     durationMs: m.durationMs,
+    costEstimated: estimated.has(m.id),
     createdAt: m.createdAt.toISOString(),
   }));
   return {

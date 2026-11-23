@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { USAGE_CHANGED_EVENT } from "@/lib/chat-stream";
 import { ChatShellContext } from "./chat-context";
@@ -28,7 +28,6 @@ const isEditable = (el: Element | null) =>
  */
 export function ChatShell({ user, children }: { user: ChatUser; children: React.ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
@@ -42,6 +41,9 @@ export function ChatShell({ user, children }: { user: ChatUser; children: React.
   const bridge = useRef<ChatBridge | null>(null);
   const queryRef = useRef("");
   const reqId = useRef(0);
+  const setBridge = useCallback((b: ChatBridge | null) => {
+    bridge.current = b;
+  }, []);
 
   // ── shared data ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -149,11 +151,6 @@ export function ChatShell({ user, children }: { user: ChatUser; children: React.
     requestAnimationFrame(() => bridge.current?.focusComposer());
   }, [router]);
 
-  // Close the drawer whenever the route changes.
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [pathname]);
-
   // ── global shortcuts ───────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -161,7 +158,7 @@ export function ChatShell({ user, children }: { user: ChatUser; children: React.
       const key = e.key.toLowerCase();
       if (mod && !e.shiftKey && key === "k") {
         e.preventDefault();
-        setDrawerOpen(true);
+        if (!window.matchMedia("(min-width: 1024px)").matches) setDrawerOpen(true);
         requestAnimationFrame(() => {
           const inputs = Array.from(document.querySelectorAll<HTMLInputElement>("[data-chat-search]"));
           inputs.find((i) => i.offsetParent !== null)?.focus();
@@ -206,9 +203,9 @@ export function ChatShell({ user, children }: { user: ChatUser; children: React.
       newConversation,
       openDrawer: () => setDrawerOpen(true),
       openShortcuts: () => setShortcutsOpen(true),
-      bridge,
+      setBridge,
     }),
-    [user, catalog, wallet, conversations, listLoading, hasMore, query, setQuery, loadMore, refreshList, refreshListSoon, rename, setPinned, remove, activeId, newNonce, newConversation],
+    [user, catalog, wallet, conversations, listLoading, hasMore, query, setQuery, loadMore, refreshList, refreshListSoon, rename, setPinned, remove, activeId, newNonce, newConversation, setBridge],
   );
 
   return (

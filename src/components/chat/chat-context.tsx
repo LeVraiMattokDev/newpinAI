@@ -26,7 +26,8 @@ export type ChatShellValue = {
   newConversation: () => void;
   openDrawer: () => void;
   openShortcuts: () => void;
-  bridge: React.RefObject<ChatBridge | null>;
+  /** ChatView registers the actions global shortcuts call. */
+  setBridge: (b: ChatBridge | null) => void;
 };
 
 export const ChatShellContext = createContext<ChatShellValue | null>(null);

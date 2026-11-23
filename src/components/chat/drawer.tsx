@@ -13,13 +13,21 @@ export function Drawer({ open, onClose, label, children }: { open: boolean; onCl
 
   useEffect(() => {
     if (!open) return;
+    // The drawer only exists below lg; if the viewport grows past it, close.
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onMq = () => mq.matches && onClose();
+    mq.addEventListener("change", onMq);
+    if (mq.matches) {
+      onClose();
+      return () => mq.removeEventListener("change", onMq);
+    }
     opener.current = document.activeElement;
     const panel = ref.current;
     requestAnimationFrame(() => panel?.querySelector<HTMLElement>(FOCUSABLE)?.focus());
     const onKey = (e: KeyboardEvent) => {
+      // An open menu or modal dialog owns Esc and Tab while it is up.
+      if (document.querySelector('dialog[open], [role="menu"]')) return;
       if (e.key === "Escape") {
-        // Let an open menu/dialog inside handle its own Esc first.
-        if (e.defaultPrevented) return;
         onClose();
       } else if (e.key === "Tab" && panel) {
         const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
@@ -42,6 +50,7 @@ export function Drawer({ open, onClose, label, children }: { open: boolean; onCl
     const main = document.getElementById("chat-main");
     main?.setAttribute("inert", "");
     return () => {
+      mq.removeEventListener("change", onMq);
       document.removeEventListener("keydown", onKey);
       main?.removeAttribute("inert");
       const o = opener.current as HTMLElement | null;

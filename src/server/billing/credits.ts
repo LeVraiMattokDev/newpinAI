@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/server/db";
 import type { Tx } from "@/server/db";
 import { AppError } from "@/server/lib/errors";
