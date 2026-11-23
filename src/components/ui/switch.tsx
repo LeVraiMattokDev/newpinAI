@@ -26,7 +26,9 @@ export function Switch({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 items-center rounded-[2px] border transition-colors duration-[160ms]",
-        checked ? "border-accent bg-accent" : "border-line-strong bg-surface-2",
+        // Larger invisible hit area on touch screens; the visual size stays the same.
+        "after:absolute after:top-1/2 after:left-1/2 after:h-10 after:w-12 after:-translate-1/2 after:content-['']",
+        checked && !disabled ? "border-fg bg-fg" : "border-line-strong bg-surface-2",
         "disabled:opacity-45",
         className,
       )}
@@ -34,7 +36,7 @@ export function Switch({
       <span
         className={cn(
           "absolute top-[2px] size-3.5 rounded-[1px] transition-[left,background-color] duration-[160ms] ease-[var(--ease-out)]",
-          checked ? "left-[18px] bg-accent-fg" : "left-[2px] bg-fg-3",
+          checked && !disabled ? "left-[18px] bg-bg" : "left-[2px] bg-fg-3",
         )}
       />
     </button>
@@ -71,7 +73,7 @@ export function SegmentedControl<T extends string>({
             onClick={() => onChange(o.value)}
             className={cn(
               "rounded-[1px] font-medium whitespace-nowrap transition-colors duration-[90ms] disabled:opacity-45",
-              size === "sm" ? "h-6 px-2 text-xs" : "h-7 px-2.5 text-[13px]",
+              size === "sm" ? "h-6 px-2 text-xs [@media(pointer:coarse)]:h-9" : "h-7 px-2.5 text-[13px] [@media(pointer:coarse)]:h-9",
               active ? "bg-fg text-bg" : "text-fg-2 hover:text-fg",
             )}
           >

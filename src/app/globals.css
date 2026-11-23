@@ -206,3 +206,12 @@
     animation: none !important;
   }
 }
+
+/* KaTeX: keep inline maths on the text line; give display maths room instead of clipping it. */
+.katex {
+  font-size: 1.05em;
+  line-height: 1;
+}
+.katex-display {
+  padding-block: 0.25rem;
+}

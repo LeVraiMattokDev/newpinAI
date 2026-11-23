@@ -49,7 +49,7 @@ export function CreditRule({
       <div className={cn("absolute inset-x-0 h-px bg-line-strong", compact ? "top-2.5" : "top-6")} />
       {/* spent portion is drawn as a lighter rule to the right of the pin */}
       <motion.div
-        className={cn("absolute left-0 h-px bg-fg", compact ? "top-2.5" : "top-6")}
+        className={cn("absolute left-0 h-[2px] bg-fg", compact ? "top-[9px]" : "top-[23px]")}
         initial={false}
         animate={{ width: `${pct}%` }}
         transition={{ duration: reduce ? 0 : 0.32, ease: [0.2, 0, 0, 1] }}

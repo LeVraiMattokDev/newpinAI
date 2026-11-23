@@ -6,15 +6,16 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:bg-[color-mix(in_srgb,var(--accent)_88%,var(--fg))]",
+  primary:
+    "bg-accent text-accent-fg hover:bg-[color-mix(in_srgb,var(--accent)_88%,var(--fg))] disabled:bg-surface-2 disabled:text-fg-3 disabled:opacity-100",
   secondary: "border border-line-strong bg-surface text-fg hover:bg-surface-2",
   ghost: "text-fg-2 hover:bg-surface-2 hover:text-fg",
   danger: "border border-line-strong bg-surface text-danger hover:bg-surface-2",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-7 gap-1.5 px-2.5 text-[13px]",
-  md: "h-9 gap-2 px-3.5 text-sm",
+  sm: "h-7 gap-1.5 px-2.5 text-[13px] [@media(pointer:coarse)]:h-9",
+  md: "h-9 gap-2 px-3.5 text-sm [@media(pointer:coarse)]:h-10",
   lg: "h-11 gap-2 px-5 text-[15px]",
 };
 

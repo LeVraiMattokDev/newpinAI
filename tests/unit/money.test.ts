@@ -12,5 +12,7 @@ describe("money", () => {
     expect(formatMicros(20_000_000)).toBe("$20.00");
     expect(formatMicros(3_260, { precise: true })).toBe("$0.0033");
     expect(dollars(0.3)).toBe(300_000);
+    expect(formatMicros(40, { precise: true })).toBe("< $0.0001");
+    expect(formatMicros(4_000)).toBe("< $0.01");
   });
 });
