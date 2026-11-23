@@ -132,8 +132,8 @@ export default async function UsagePage() {
               <dt className="inline font-mono text-fg-2">Demo</dt>
               <dd className="inline"> — answered by the built-in demo model, not a real provider. The cost is simulated at real prices so you can see how credit works.</dd>
             </div>
-            <div>No marker — the provider reported the exact token counts.</div>
           </dl>
+          <p className="mt-1.5 max-w-[64ch] text-[13px] text-fg-3">No marker — the provider reported the exact token counts.</p>
         </Block>
       </div>
     </>

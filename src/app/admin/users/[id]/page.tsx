@@ -46,18 +46,18 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       <p className="mb-2 border-l-2 border-line-strong pl-3 text-sm text-fg-2">Conversation content is private and not visible to administrators.</p>
 
       <Section title="Profile" className="mt-4">
-        <dl className="grid gap-x-10 md:grid-cols-2">
-          <div className="border-t border-line">
+        <div className="grid gap-x-10 md:grid-cols-2">
+          <dl className="border-t border-line">
             <Row label="User ID">{user.id}</Row>
             <Row label="Role">{user.role === "admin" ? "Administrator" : "User"}</Row>
             <Row label="Created">{fmtDateTime(user.createdAt)}</Row>
-          </div>
-          <div className="border-t border-line">
+          </dl>
+          <dl className="border-t border-line">
             <Row label="Last active">{fmtDateTime(user.lastActiveAt)}</Row>
             <Row label="Conversations" note="Count only; content is not accessible">{d.conversationCount}</Row>
             <Row label="Plan">{hasPlan ? "PinAI (active)" : "None"}</Row>
-          </div>
-        </dl>
+          </dl>
+        </div>
       </Section>
 
       <Section title="Plan and access">
@@ -75,18 +75,18 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
       </Section>
 
       <Section title="Usage this week" note={`Window ${fmtDateTime(w.periodStart)} to ${fmtDateTime(w.periodEnd)}`}>
-        <dl className="grid gap-x-10 md:grid-cols-2">
-          <div className="border-t border-line">
+        <div className="grid gap-x-10 md:grid-cols-2">
+          <dl className="border-t border-line">
             <Row label="Used">{usd(w.used)}</Row>
             <Row label="Allowance" note={user.weeklyAllowanceOverride !== null ? "Per-user override" : "Plan default"}>
               {usd(w.allowance)}
             </Row>
-          </div>
-          <div className="border-t border-line">
+          </dl>
+          <dl className="border-t border-line">
             <Row label="Reserved (in flight)">{usd(w.reserved)}</Row>
             <Row label="Remaining">{usd(w.remaining)}</Row>
-          </div>
-        </dl>
+          </dl>
+        </div>
         <h3 className="mt-6 mb-2 text-[13px] font-medium text-fg-2">By model</h3>
         <TableWrap label="Usage by model" maxH="max-h-64">
           <thead>

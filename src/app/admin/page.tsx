@@ -41,8 +41,8 @@ export default async function OverviewPage() {
       ) : null}
 
       <Section title="Ledger" className="border-t-0 pt-0">
-        <dl className="grid gap-x-10 md:grid-cols-2">
-          <div className="border-t border-line">
+        <div className="grid gap-x-10 md:grid-cols-2">
+          <dl className="border-t border-line">
             <Row label="Total users">{t.users}</Row>
             <Row label="Active users, 7 days" note="Sent at least one request">{t.activeUsers7d}</Row>
             <Row label="Active plans / capacity limit" accent={attention === "capacity"} note={`${o.capacity.available} slots free`}>
@@ -53,8 +53,8 @@ export default async function OverviewPage() {
             <Row label="Provider errors, 7 days" accent={attention === "errors"} note={t.providerErrors7d ? <Link href="/admin/provider#events" className="text-fg-2 underline">View events</Link> : undefined}>
               {t.providerErrors7d}
             </Row>
-          </div>
-          <div className="border-t border-line">
+          </dl>
+          <dl className="border-t border-line">
             <Row label="Consumption, 7 days" note={`Real ${usd(t.cost7d - t.demoCost7d)} · Demo ${usd(t.demoCost7d)}`}>{usd(t.cost7d)}</Row>
             <Row label="Estimated cost events" note="Provider did not report usage; awaiting reconciliation">{t.estimatedEvents7d}</Row>
             <Row label="Provider budget remaining" accent={attention === "budget"} note={p ? `${p.label} · ${p.budgetPeriod}` : "No provider account"}>
@@ -62,8 +62,8 @@ export default async function OverviewPage() {
             </Row>
             <Row label="Next provider renewal">{p ? fmtDateTime(p.periodEnd) : "—"}</Row>
             <Row label="Plan allowance" note="Per subscriber, per week">{usd(o.plan.weeklyAllowance)}</Row>
-          </div>
-        </dl>
+          </dl>
+        </div>
         {p ? (
           <div className="mt-6 max-w-2xl">
             <p className="mb-1 text-[13px] text-fg-2">Provider budget this {p.budgetPeriod === "weekly" ? "week" : "month"}</p>
@@ -73,8 +73,7 @@ export default async function OverviewPage() {
       </Section>
 
       <Section title="Services">
-        <dl className="max-w-xl">
-          <div className="border-t border-line" />
+        <dl className="max-w-xl border-t border-line">
           <Row label="Database">
             <StatusText tone={o.services.database === "ok" ? "success" : "danger"}>{o.services.database === "ok" ? "Operational" : "Unreachable"}</StatusText>
           </Row>
