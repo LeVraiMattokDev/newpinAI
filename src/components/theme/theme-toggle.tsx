@@ -39,7 +39,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             onClick={() => setThemeWithTransition(setTheme, value)}
             className={cn(
               "grid size-8 place-items-center rounded-[2px] text-fg-3 transition-colors duration-[90ms] hover:text-fg",
-              active && "bg-surface-2 text-fg",
+              active && "bg-surface-2 text-fg ring-1 ring-inset ring-line-strong",
             )}
           >
             <Icon size={16} />
