@@ -28,7 +28,7 @@ export async function getUsageSummary(userId: string) {
     })
     .from(schema.usageEvents)
     .where(
-      and(eq(schema.usageEvents.userId, userId), eq(schema.usageEvents.status, "settled"), gte(schema.usageEvents.createdAt, wallet.periodStart)),
+      and(eq(schema.usageEvents.userId, userId), eq(schema.usageEvents.status, "settled"), gte(schema.usageEvents.walletPeriodStart, wallet.periodStart)),
     )
     .groupBy(schema.usageEvents.modelSlug);
 

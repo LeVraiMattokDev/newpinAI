@@ -12,9 +12,9 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx --env-file=.env scripts/seed.ts",
-    "admin:setup-token": "tsx --env-file=.env scripts/setup-token.ts",
-    "admin:promote": "tsx --env-file=.env scripts/promote-admin.ts",
+    "db:seed": "tsx --env-file=.env scripts/seed.mts",
+    "admin:setup-token": "tsx --env-file=.env scripts/setup-token.mts",
+    "admin:promote": "tsx --env-file=.env scripts/promote-admin.mts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {

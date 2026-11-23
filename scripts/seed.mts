@@ -10,7 +10,7 @@ import { hash } from "@node-rs/argon2";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
-import * as schema from "../src/server/db/schema";
+import * as schema from "../src/server/db/schema.ts";
 
 const client = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 const db = drizzle(client, { schema, casing: "snake_case" });

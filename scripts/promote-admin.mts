@@ -5,7 +5,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { sql } from "drizzle-orm";
 import postgres from "postgres";
-import * as schema from "../src/server/db/schema";
+import * as schema from "../src/server/db/schema.ts";
 
 const email = process.argv[2]?.trim().toLowerCase();
 if (!email) {
