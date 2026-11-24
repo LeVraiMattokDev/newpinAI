@@ -221,7 +221,7 @@ export function ChatShell({ user, children }: { user: ChatUser; children: React.
           <Sidebar />
         </aside>
         <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} label="Conversations">
-          <Sidebar onNavigate={() => setDrawerOpen(false)} />
+          <Sidebar variant="drawer" onNavigate={() => setDrawerOpen(false)} />
         </Drawer>
         <main id="chat-main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none">
           {children}

@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowDown, Keyboard, List } from "@phosphor-icons/react";
+import { DotsThree, List } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/misc";
+import { Dialog } from "@/components/ui/dialog";
+import { Menu, MenuItem } from "@/components/ui/menu";
+import { Kbd, Skeleton } from "@/components/ui/misc";
 import { ChatHttpError, notifyUsageChanged, streamChat, type ClientEvent } from "@/lib/chat-stream";
 import { cn } from "@/lib/cn";
 import { useChatShell } from "./chat-context";
@@ -71,6 +73,7 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
   const [messages, setMessages] = useState<Msg[]>(() => loaded?.messages.map(fromDTO) ?? []);
   const [convTitle, setConvTitle] = useState<string | null>(loaded?.conversation.title ?? null);
   const [convModel, setConvModel] = useState<string | null>(loaded?.conversation.modelSlug ?? null);
+  const [convPinned, setConvPinned] = useState(loaded?.conversation.pinned ?? false);
   const [modelChoice, setModelChoice] = useState<string | null>(null);
   const [thinkChoice, setThinkChoice] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -126,6 +129,7 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
       setMessages(msgsRef.current);
       setConvTitle(r.conversation.title);
       setConvModel(r.conversation.modelSlug);
+      setConvPinned(r.conversation.pinned);
       following.current = true;
       setLoad("ready");
     });
@@ -461,7 +465,9 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
     return out;
   }, [messages]);
 
-  const displayedTitle = shell.conversations.find((c) => c.id === convId)?.title ?? convTitle;
+  const listed = shell.conversations.find((c) => c.id === convId);
+  const displayedTitle = listed?.title ?? convTitle;
+  const displayedPinned = listed?.pinned ?? convPinned;
   const nameOf = (slug: string | null) => models.find((m) => m.slug === slug)?.displayName ?? slug ?? model?.displayName ?? "–";
 
   return (
@@ -473,13 +479,14 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
     >
       <TopBar
         convId={convId}
-        title={load === "ready" ? (displayedTitle ?? "New conversation") : load === "loading" ? "" : "Conversation"}
-        modelName={model?.displayName ?? null}
+        title={load === "ready" ? (displayedTitle && displayedTitle !== "New conversation" ? displayedTitle : "") : load === "loading" ? "" : "Conversation"}
+        pinned={displayedPinned}
+        actions={load === "ready" && !!convId}
       />
 
       <div className="relative min-h-0 flex-1">
         <div ref={scrollerRef} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain" tabIndex={-1} aria-label="Conversation transcript" role="region">
-          <div ref={contentRef} className={cn(COLUMN, "pt-2 pb-6")}>
+          <div ref={contentRef} className={cn(COLUMN, "pt-2 pb-6", load === "ready" && turns.length === 0 && "flex min-h-full flex-col")}>
             {load === "loading" ? <TranscriptSkeleton /> : null}
             {load === "notfound" ? <NotFound /> : null}
             {load === "error" ? (
@@ -495,7 +502,7 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
               </div>
             ) : null}
             {load === "ready" && turns.length === 0 ? (
-              <div className={GRID}>
+              <div className={cn(GRID, "flex min-h-full flex-1 flex-col")}>
                 <EmptyState catalog={catalog} model={model} onPick={pickExample} disabled={blocked || !catalog} />
               </div>
             ) : null}
@@ -520,22 +527,6 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
             ) : null}
           </div>
         </div>
-        {!atBottom && turns.length > 0 ? (
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
-            <Button
-              variant="secondary"
-              size="sm"
-              className="pointer-events-auto"
-              icon={<ArrowDown size={14} />}
-              onClick={() => {
-                following.current = true;
-                scrollToBottom(true);
-              }}
-            >
-              Jump to latest
-            </Button>
-          </div>
-        ) : null}
       </div>
 
       {load === "ready" || load === "loading" ? (
@@ -551,6 +542,14 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
           onStop={stop}
           sendOnEnter={user.preferences.sendOnEnter ?? true}
           inputRef={inputRef}
+          onJump={
+            !atBottom && turns.length > 0
+              ? () => {
+                  following.current = true;
+                  scrollToBottom(true);
+                }
+              : undefined
+          }
         />
       ) : null}
 
@@ -561,16 +560,29 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
   );
 }
 
-function TopBar({ convId, title, modelName }: { convId: string | null; title: string; modelName: string | null }) {
+function TopBar({ convId, title, pinned, actions }: { convId: string | null; title: string; pinned: boolean; actions: boolean }) {
   const shell = useChatShell();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
-  const editable = !!convId && !!title;
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function commit() {
     setEditing(false);
     if (convId && draft.trim() && draft.trim() !== title) await shell.rename(convId, draft);
   }
+  function startRename() {
+    setDraft(title);
+    setEditing(true);
+  }
+  async function doDelete() {
+    setConfirmDelete(false);
+    if (!convId) return;
+    await shell.remove(convId);
+    shell.newConversation();
+  }
+
+  const showActions = actions && !!title && !editing;
+  const actionCls = "inline-flex h-8 items-center px-2 text-[13px] text-fg-2 hover:bg-surface-2 hover:text-fg";
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2 pt-[env(safe-area-inset-top)] sm:px-4 lg:px-8">
@@ -598,34 +610,68 @@ function TopBar({ convId, title, modelName }: { convId: string | null; title: st
             }}
             className="h-8 max-w-md text-sm font-medium"
           />
-        ) : editable ? (
-          <h1 className="min-w-0">
-            <button
-              type="button"
-              onClick={() => {
-                setDraft(title);
-                setEditing(true);
-              }}
-              title="Rename conversation"
-              className="block max-w-full truncate px-1 py-1 text-left text-sm font-medium text-fg hover:bg-surface-2"
-            >
-              {title}
-            </button>
-          </h1>
         ) : (
-          <h1 className="truncate px-1 text-sm font-medium text-fg">{title || <span aria-hidden className="inline-block h-3.5 w-40 bg-surface-2 align-middle" />}</h1>
+          <h1 className={cn("truncate px-1 text-sm font-medium text-fg", !title && "sr-only")}>{title || "New conversation"}</h1>
         )}
       </div>
-      {modelName ? <span className="hidden shrink-0 font-mono text-xs text-fg-3 sm:inline">{modelName}</span> : null}
+      {showActions ? (
+        <>
+          <div className="hidden shrink-0 items-center gap-0.5 md:flex">
+            <button type="button" onClick={startRename} className={actionCls}>
+              Rename
+            </button>
+            <button type="button" onClick={() => convId && shell.setPinned(convId, !pinned)} aria-pressed={pinned} className={actionCls}>
+              {pinned ? "Unpin" : "Pin"}
+            </button>
+            <button type="button" onClick={() => setConfirmDelete(true)} className={cn(actionCls, "hover:text-danger")}>
+              Delete
+            </button>
+          </div>
+          <div className="md:hidden">
+            <Menu
+              align="end"
+              label="Conversation actions"
+              className="min-w-40"
+              trigger={(p) => (
+                <button {...p} type="button" aria-label="Conversation actions" title="Conversation actions" className="grid size-10 place-items-center text-fg-2 hover:text-fg">
+                  <DotsThree size={20} weight="bold" />
+                </button>
+              )}
+            >
+              <MenuItem onSelect={startRename}>Rename</MenuItem>
+              <MenuItem onSelect={() => convId && shell.setPinned(convId, !pinned)}>{pinned ? "Unpin" : "Pin"}</MenuItem>
+              <MenuItem danger onSelect={() => setConfirmDelete(true)}>
+                Delete…
+              </MenuItem>
+            </Menu>
+          </div>
+        </>
+      ) : null}
       <button
         type="button"
         onClick={shell.openShortcuts}
         aria-label="Keyboard shortcuts"
-        title="Keyboard shortcuts (?)"
-        className="hidden size-8 shrink-0 place-items-center text-fg-3 hover:text-fg lg:grid"
+        title="Keyboard shortcuts"
+        className="ml-1 hidden h-8 shrink-0 items-center px-1 lg:inline-flex"
       >
-        <Keyboard size={18} />
+        <Kbd className="text-fg-2 hover:text-fg">?</Kbd>
       </button>
+      <Dialog
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title="Delete conversation?"
+        description={<span className="break-words">“{title}” and all of its messages will be permanently deleted.</span>}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={doDelete}>
+              Delete
+            </Button>
+          </>
+        }
+      />
     </header>
   );
 }

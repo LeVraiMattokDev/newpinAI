@@ -30,13 +30,24 @@ Implements the "ledger" from `direction-a.md`. Code: `src/app/(app)/chat/**`, `s
   re-engages. Streaming uses instant scrolling, the button uses smooth (instant under reduced motion).
 - **Errors are inline in the turn**, mapped from the code (`errors.ts`): plan needed (pricing link), credits used
   (renewal date from `details.renewsAt`), capacity/provider (retry later), rate limit (wait).
-- **Honesty about demo.** Every demo reply carries a warn-coloured "Demo reply" label in the margin or inline meta
-  line; the empty state states demo mode.
-- **Margin column** (>= 1280px) is sticky beside long answers; below that the same figures form one mono line.
-  Figures show "–" until `done`; cost gets "est." when `costEstimated` (not persisted by the API, so only live).
-- **Model switch** lives in the composer (as in the direction doc); the top bar shows the active model name.
-  On phones the " Flash" suffix is visually dropped (still in the accessible name).
-- **Touch:** Enter always inserts a newline; message actions are always visible; targets are >= 40px.
-- **Sidebar row menu** opens upward in the lower half of the viewport because the shared `Menu` popover is
-  absolutely positioned and the list scrolls.
+- **Honesty about demo.** The empty state states demo mode with one sentence (`DEMO_NOTICE`: canned replies, deducted at
+  the real price). Each demo reply carries just "Demo" (warn-coloured word, sans) in the margin or inline meta line.
+- **Margin column** (>= 1280px) is sticky beside long answers; below that the same figures form one line. Labels and
+  sentences are sans 12px `fg-3`; mono is for values only (model id, tokens, cost, time). Figures show "–" until `done`;
+  cost gets "est." when `costEstimated`. A failed turn shows "Not charged" only. The empty state uses the same margin
+  `dl` for model facts (model, prices, context, credit left); example prompts sit at the bottom of the column above the composer.
+- **Top bar** carries the title (empty on a new chat) and conversation actions Rename / Pin / Delete (a menu below md) and a `?` key
+  cap for shortcuts. The model is chosen in the composer only.
+- **Composer.** Focus border is `fg`, never accent; accent is only Send and the pin. "Reasoning" is a text toggle
+  (`aria-pressed`, stored as `reasoningDefault`) with a tooltip. Below sm it is one row: model button (menu with both
+  models and prices), Reasoning, icon Send (40x40). The estimate is hidden on phones and below $0.001. "Jump to latest" is a
+  chip on the composer's top edge.
+- **Message actions** are 12px text buttons (Edit after the prompt; Copy, Regenerate; Retry on a stopped turn with no
+  text). Coarse pointers get a 40px hit area through a pseudo-element.
+- **Sidebar** (260px rail, logo at 16px inset, account block at the bottom): New conversation is secondary with separate
+  key caps; search is a borderless field with a bottom hairline; rows truncate, show the time only on hover/focus/active,
+  active = 2px accent rule + `surface-2`; the row action button is always visible in the drawer. A user with no plan sees
+  "No plan · See pricing" instead of the credit rule.
+- **Wide content on phones:** tables and code bleed to the screen edge below sm; cells use tighter padding; code blocks
+  have a Wrap toggle.
 - Motion: route content fades 120 ms (opacity only), drawer slides 240 ms, all disabled under reduced motion.

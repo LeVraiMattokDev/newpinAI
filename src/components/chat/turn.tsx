@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowClockwise, Check, Copy, PencilSimple } from "@phosphor-icons/react";
+import { ArrowClockwise } from "@phosphor-icons/react";
 import Link from "next/link";
 import { memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -43,19 +43,26 @@ function metaValues(a: Msg | null) {
   };
 }
 
-function IconAction({ label, onClick, children, className }: { label: string; onClick: () => void; children: React.ReactNode; className?: string }) {
+/** A 12px text button. 40px tall hit area on coarse pointers without changing the visual size. */
+function TextAction({ label, onClick, children, className, disabled }: { label?: string; onClick: () => void; children: React.ReactNode; className?: string; disabled?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
-      title={label}
-      className={cn("grid size-10 place-items-center text-fg-3 transition-colors hover:text-fg lg:size-8", className)}
+      disabled={disabled}
+      className={cn(
+        "relative inline-flex h-6 items-center px-2 text-xs font-medium text-fg-2 transition-colors hover:text-fg disabled:opacity-45",
+        "after:absolute after:-inset-x-0.5 after:-inset-y-1 after:content-[''] [@media(pointer:coarse)]:after:-inset-y-2",
+        className,
+      )}
     >
       {children}
     </button>
   );
 }
+
+const Val = ({ children }: { children: React.ReactNode }) => <span className="font-mono">{children}</span>;
 
 function TurnImpl({ n, user, assistant, modelName, isLast, busy, canRetry, onEdit, onRegenerate, onRetry }: TurnProps) {
   const [editing, setEditing] = useState(false);
@@ -68,6 +75,9 @@ function TurnImpl({ n, user, assistant, modelName, isLast, busy, canRetry, onEdi
   const err = assistant?.status === "error" ? describeError(assistant.errorCode, assistant.errorMessage, assistant.errorDetails) : null;
   const hasAnswer = !!assistant?.content;
   const showActions = !!assistant && !streaming;
+  const stopped = assistant?.status === "stopped";
+  const showRetry = isLast && !busy && canRetry && stopped && !hasAnswer;
+  const notCharged = !!err && !(assistant?.cost && assistant.cost > 0);
   const visible = isLast ? "" : hoverOnly;
 
   useEffect(() => {
@@ -102,7 +112,7 @@ function TurnImpl({ n, user, assistant, modelName, isLast, busy, canRetry, onEdi
       v: (
         <>
           {m.cost}
-          {m.est ? <span className="ml-1 text-fg-3">est.</span> : null}
+          {m.est ? <span className="ml-1 font-sans text-fg-3">est.</span> : null}
         </>
       ),
     },
@@ -151,19 +161,19 @@ function TurnImpl({ n, user, assistant, modelName, isLast, busy, canRetry, onEdi
             </div>
           </div>
         ) : (
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="min-w-0 text-base leading-[1.55] font-semibold break-words whitespace-pre-wrap">{user.content}</h2>
+          <div>
+            <h2 className="inline text-base leading-[1.55] font-semibold break-words whitespace-pre-wrap">{user.content}</h2>
             {!busy && !user.pending ? (
-              <IconAction
+              <TextAction
                 label="Edit message"
-                className={cn("-mt-1.5 -mr-2 shrink-0", visible)}
+                className={cn("ml-1 align-baseline", visible)}
                 onClick={() => {
                   setDraft(user.content);
                   setEditing(true);
                 }}
               >
-                <PencilSimple size={16} />
-              </IconAction>
+                Edit
+              </TextAction>
             ) : null}
           </div>
         )}
@@ -181,7 +191,7 @@ function TurnImpl({ n, user, assistant, modelName, isLast, busy, canRetry, onEdi
               </p>
             ) : null}
 
-            {assistant.status === "stopped" ? (
+            {stopped ? (
               <p className="mt-3 text-sm text-fg-3">{hasAnswer ? "Stopped. The reply above is partial." : "Stopped before any text was generated."}</p>
             ) : null}
 
@@ -205,16 +215,18 @@ function TurnImpl({ n, user, assistant, modelName, isLast, busy, canRetry, onEdi
             ) : null}
 
             {showActions ? (
-              <div className={cn("-ml-2 mt-2 flex items-center", visible)}>
+              <div className={cn("-ml-2 mt-1 flex flex-wrap items-center gap-1", visible)}>
                 {hasAnswer ? (
-                  <IconAction label={copied === "answer" ? "Copied" : "Copy answer as Markdown"} onClick={copyAnswer}>
-                    {copied === "answer" ? <Check size={16} /> : <Copy size={16} />}
-                  </IconAction>
+                  <TextAction label="Copy answer as Markdown" onClick={copyAnswer}>
+                    <span aria-live="polite">{copied === "answer" ? "Copied" : "Copy"}</span>
+                  </TextAction>
                 ) : null}
-                {isLast && !busy && !err ? (
-                  <IconAction label="Regenerate answer" onClick={onRegenerate}>
-                    <ArrowClockwise size={16} />
-                  </IconAction>
+                {showRetry ? (
+                  <TextAction onClick={onRetry}>Retry</TextAction>
+                ) : isLast && !busy && !err ? (
+                  <TextAction label="Regenerate answer" onClick={onRegenerate}>
+                    Regenerate
+                  </TextAction>
                 ) : null}
               </div>
             ) : null}
@@ -222,37 +234,47 @@ function TurnImpl({ n, user, assistant, modelName, isLast, busy, canRetry, onEdi
         ) : null}
 
         {/* inline meta line (below xl) */}
-        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-fg-3 xl:hidden" aria-label="Turn details">
-          <span>{num}</span>
-          {assistant ? (
+        <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3 xl:hidden" aria-label="Turn details">
+          <span>
+            Turn <Val>{num}</Val>
+          </span>
+          {assistant && notCharged ? (
+            <span>Not charged</span>
+          ) : assistant ? (
             <>
-              <span>{modelName}</span>
-              <span>{m.inTok} in</span>
-              <span>{m.outTok} out</span>
+              <Val>{modelName}</Val>
               <span>
-                {m.cost}
+                <Val>{m.inTok}</Val> in
+              </span>
+              <span>
+                <Val>{m.outTok}</Val> out
+              </span>
+              <span>
+                <Val>{m.cost}</Val>
                 {m.est ? " est." : ""}
               </span>
-              <span>{m.time}</span>
+              <span>
+                <Val>{m.time}</Val>
+              </span>
             </>
           ) : null}
-          {demo ? (
-            <StatusText tone="warn" className="font-mono text-xs">
-              Demo reply, not a real model
-            </StatusText>
-          ) : null}
+          {demo ? <StatusText tone="warn" className="text-xs">Demo</StatusText> : null}
         </p>
       </div>
 
       {/* margin column (xl+) */}
-      <aside aria-label={`Turn ${n} details`} className="sticky top-4 hidden self-start pt-0.5 font-mono text-xs text-fg-3 xl:block">
-        <p className="mb-2 text-fg-2">Turn {num}</p>
-        {assistant ? (
+      <aside aria-label={`Turn ${n} details`} className="sticky top-4 hidden self-start pt-0.5 text-xs text-fg-3 xl:block">
+        <p className="mb-2 text-fg-2">
+          Turn <Val>{num}</Val>
+        </p>
+        {assistant && notCharged ? (
+          <p>Not charged</p>
+        ) : assistant ? (
           <dl className="space-y-1">
             {metaFields.map((f) => (
               <div key={f.k} className="flex justify-between gap-3">
                 <dt>{f.k}</dt>
-                <dd className="min-w-0 truncate text-right text-fg-2" title={typeof f.v === "string" ? f.v : undefined}>
+                <dd className="min-w-0 truncate text-right font-mono text-fg-2" title={typeof f.v === "string" ? f.v : undefined}>
                   {f.v}
                 </dd>
               </div>
@@ -261,13 +283,10 @@ function TurnImpl({ n, user, assistant, modelName, isLast, busy, canRetry, onEdi
         ) : null}
         {demo ? (
           <p className="mt-2">
-            <StatusText tone="warn" className="font-mono text-xs">
-              Demo reply
-            </StatusText>
-            <span className="mt-0.5 block">Not from a real model.</span>
+            <StatusText tone="warn" className="text-xs">Demo</StatusText>
           </p>
         ) : null}
-        {assistant?.status === "stopped" ? <p className="mt-2">Stopped</p> : null}
+        {stopped ? <p className="mt-2">Stopped</p> : null}
       </aside>
     </article>
   );

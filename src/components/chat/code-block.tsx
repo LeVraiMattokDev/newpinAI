@@ -25,6 +25,7 @@ async function highlight(code: string, lang: string): Promise<string | null> {
 export function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const [hl, setHl] = useState<{ code: string; lang: string; html: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [wrap, setWrap] = useState(false);
 
   // Debounced so a block that is still streaming is not re-highlighted on every word.
   useEffect(() => {
@@ -49,32 +50,33 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
   }
 
   const ready = hl && hl.code === code && hl.lang === lang;
+  const btn = "inline-flex h-7 items-center gap-1.5 px-2 text-xs text-fg-2 hover:text-fg [@media(pointer:coarse)]:h-10";
   return (
-    <figure className="group/code my-4 border border-line bg-surface-2">
-      <figcaption className="flex h-8 items-center justify-between border-b border-line pr-1 pl-3">
+    <figure className="group/code -mx-4 my-4 border-y border-line bg-surface-2 sm:mx-0 sm:border-x">
+      <figcaption className="flex h-8 items-center justify-between border-b border-line pr-1 pl-4 sm:pl-3 [@media(pointer:coarse)]:h-10">
         <span className="font-mono text-xs text-fg-3">{lang || "text"}</span>
-        <button
-          type="button"
-          onClick={copy}
-          aria-label={copied ? "Copied" : "Copy code"}
-          title="Copy code"
-          className="inline-flex h-7 items-center gap-1.5 px-2 text-xs text-fg-2 hover:text-fg"
-        >
-          {copied ? <Check size={14} /> : <Copy size={14} />}
-          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
-        </button>
+        <span className="flex items-center">
+          <button type="button" onClick={() => setWrap((w) => !w)} aria-pressed={wrap} title="Wrap long lines" className={cn(btn, wrap && "text-fg underline underline-offset-4")}>
+            Wrap
+          </button>
+          <button type="button" onClick={copy} aria-label={copied ? "Copied" : "Copy code"} title="Copy code" className={btn}>
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+          </button>
+        </span>
       </figcaption>
       {ready ? (
         <div
           className={cn(
-            "overflow-x-auto [&_pre]:m-0 [&_pre]:min-w-max [&_pre]:bg-transparent [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-[13px] [&_pre]:leading-[1.6]",
+            "overflow-x-auto [&_pre]:m-0 [&_pre]:bg-transparent [&_pre]:p-3 [&_pre]:font-mono [&_pre]:text-[13px] [&_pre]:leading-[1.6] max-sm:[&_pre]:px-4",
+            wrap ? "[&_pre]:break-words [&_pre]:whitespace-pre-wrap" : "[&_pre]:min-w-max",
             "[&_.shiki_span]:text-[var(--shiki-light)] dark:[&_.shiki_span]:text-[var(--shiki-dark)]",
           )}
           // shiki escapes the source; this is its own generated markup
           dangerouslySetInnerHTML={{ __html: hl.html }}
         />
       ) : (
-        <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-[1.6] text-fg">
+        <pre className={cn("overflow-x-auto p-3 font-mono text-[13px] leading-[1.6] text-fg max-sm:px-4", wrap && "break-words whitespace-pre-wrap")}>
           <code>{code}</code>
         </pre>
       )}

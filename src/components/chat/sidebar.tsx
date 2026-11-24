@@ -27,12 +27,14 @@ export function useIsMac() {
   );
 }
 
-export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+export function Sidebar({ onNavigate, variant = "rail" }: { onNavigate?: () => void; variant?: "rail" | "drawer" }) {
   const shell = useChatShell();
   const router = useRouter();
   const mac = useIsMac();
   const [toDelete, setToDelete] = useState<ConversationSummary | null>(null);
-  const { conversations, query, wallet } = shell;
+  const { conversations, query, wallet, catalog } = shell;
+  const noPlan = catalog?.access === "no_subscription";
+  const drawer = variant === "drawer";
 
   const groups = useMemo(() => {
     if (query.trim()) return [{ label: "Results", items: conversations }];
@@ -65,13 +67,19 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         ) : null}
       </div>
 
-      <div className="space-y-2 px-3 pb-3">
-        <Button variant="secondary" className="w-full justify-between" onClick={shell.newConversation}>
-          New conversation
-          <Kbd className="hidden lg:inline-flex">{mac ? "⇧⌘O" : "Ctrl+Shift+O"}</Kbd>
+      <div className="space-y-3 px-3 pb-3">
+        <Button variant="secondary" className="w-full min-w-0 justify-between gap-2 px-3" onClick={shell.newConversation}>
+          <span className="min-w-0 truncate">New conversation</span>
+          <span aria-hidden className="hidden shrink-0 items-center gap-0.5 whitespace-nowrap lg:inline-flex">
+            {(mac ? ["⇧", "⌘", "O"] : ["Ctrl", "⇧", "O"]).map((k) => (
+              <Kbd key={k} className="h-[18px] min-w-4 shrink-0 px-[3px] text-[10px] whitespace-nowrap">
+                {k}
+              </Kbd>
+            ))}
+          </span>
         </Button>
         <div className="relative">
-          <Input
+          <input
             data-chat-search
             type="search"
             value={query}
@@ -85,9 +93,17 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             placeholder="Search conversations"
             aria-label="Search conversations"
             autoComplete="off"
-            className="appearance-none pr-12 [&::-webkit-search-cancel-button]:hidden"
+            className="block h-10 w-full appearance-none rounded-none border-0 border-b border-line-strong bg-transparent px-1 pr-16 text-[16px] text-fg outline-none transition-colors duration-[90ms] placeholder:text-fg-3 focus-visible:border-fg focus-visible:shadow-[0_1px_0_0_var(--fg)] lg:h-9 lg:text-sm [&::-webkit-search-cancel-button]:hidden"
           />
-          <Kbd className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 lg:inline-flex">{mac ? "⌘K" : "Ctrl+K"}</Kbd>
+          {!query ? (
+            <span aria-hidden className="pointer-events-none absolute top-1/2 right-1 hidden -translate-y-1/2 items-center gap-1 lg:inline-flex">
+              {(mac ? ["⌘", "K"] : ["Ctrl", "K"]).map((k) => (
+                <Kbd key={k} className="h-[18px] min-w-4 shrink-0 px-[3px] text-[10px] whitespace-nowrap">
+                  {k}
+                </Kbd>
+              ))}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -109,7 +125,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <h2 className="px-4 pt-2 pb-1 text-xs font-medium text-fg-3">{g.label}</h2>
             <ul>
               {g.items.map((c) => (
-                <Row key={c.id} c={c} active={shell.activeId === c.id} onDelete={() => setToDelete(c)} onNavigate={onNavigate} />
+                <Row key={c.id} c={c} active={shell.activeId === c.id} drawer={drawer} onDelete={() => setToDelete(c)} onNavigate={onNavigate} />
               ))}
             </ul>
           </section>
@@ -124,21 +140,29 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="shrink-0 space-y-3 border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <Link href="/account/usage" className="block rounded-[2px]" aria-label="Credit usage" title="View usage">
-          {wallet ? (
-            <>
-              <CreditRule variant="compact" allowance={wallet.allowance} remaining={wallet.remaining} reserved={wallet.reserved} />
-              <span className="mt-1 block truncate font-mono text-xs text-fg-3">
-                {formatMicros(wallet.remaining)} left · renews {renewDate(wallet.periodEnd)}
-              </span>
-            </>
-          ) : (
-            <div aria-hidden className="space-y-2">
-              <Skeleton className="h-3" />
-              <Skeleton className="h-3 w-2/3" />
-            </div>
-          )}
-        </Link>
+        {noPlan ? (
+          <Link href="/pricing" className="flex min-h-8 items-center rounded-[2px] text-xs text-fg-3 hover:text-fg">
+            <span>
+              No plan · <span className="text-fg-2 underline underline-offset-2">See pricing</span>
+            </span>
+          </Link>
+        ) : (
+          <Link href="/account/usage" className="block rounded-[2px]" aria-label="Credit usage" title="View usage">
+            {wallet && catalog ? (
+              <>
+                <CreditRule variant="compact" allowance={wallet.allowance} remaining={wallet.remaining} reserved={wallet.reserved} />
+                <span className="mt-1 block truncate text-xs text-fg-3">
+                  <span className="font-mono text-fg-2">{formatMicros(wallet.remaining)}</span> left · renews <span className="font-mono">{renewDate(wallet.periodEnd)}</span>
+                </span>
+              </>
+            ) : (
+              <div aria-hidden className="space-y-2">
+                <Skeleton className="h-3" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
+            )}
+          </Link>
+        )}
         <div className="flex items-center gap-3">
           <AccountMenu user={shell.user} side="top" align="start" />
           <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{shell.user.name}</span>
@@ -165,7 +189,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function Row({ c, active, onDelete, onNavigate }: { c: ConversationSummary; active: boolean; onDelete: () => void; onNavigate?: () => void }) {
+function Row({ c, active, drawer, onDelete, onNavigate }: { c: ConversationSummary; active: boolean; drawer: boolean; onDelete: () => void; onNavigate?: () => void }) {
   const shell = useChatShell();
   const [renaming, setRenaming] = useState(false);
   const [side, setSide] = useState<"top" | "bottom">("bottom");
@@ -211,30 +235,34 @@ function Row({ c, active, onDelete, onNavigate }: { c: ConversationSummary; acti
   }
 
   return (
-    <li ref={rowRef} onPointerEnter={measure} onFocus={measure} className="group relative has-[[aria-expanded=true]]:z-20">
+    <li ref={rowRef} onPointerEnter={measure} onFocus={measure} className="group relative flex items-stretch has-[[aria-expanded=true]]:z-20">
       <Link
         href={`/chat/${c.id}`}
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-10 items-center gap-2 border-l-2 py-1.5 pr-3 pl-[14px] text-sm lg:min-h-8",
-          active ? "border-accent bg-accent-soft text-fg" : "border-transparent text-fg-2 hover:bg-surface-2 hover:text-fg",
+          "flex min-h-10 min-w-0 flex-1 items-center gap-2 border-l-2 py-1.5 pl-[14px] text-sm lg:min-h-8",
+          active ? "border-accent bg-surface-2 text-fg" : "border-transparent text-fg-2 group-hover:bg-surface-2 group-hover:text-fg group-focus-within:bg-surface-2",
         )}
       >
         <span className="min-w-0 flex-1 truncate">{c.title}</span>
         {c.pinned ? <span className="sr-only">Pinned</span> : null}
-        <time dateTime={c.updatedAt} className="shrink-0 font-mono text-[11px] text-fg-3 group-focus-within:hidden group-hover:hidden [@media(hover:none)]:hidden">
+        <time
+          dateTime={c.updatedAt}
+          className={cn("shrink-0 font-mono text-[11px] text-fg-3", active ? "" : "hidden group-focus-within:inline group-hover:inline")}
+        >
           {rowDate(c.updatedAt)}
         </time>
       </Link>
-      <div className="absolute inset-y-0 right-1 flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className={cn("flex shrink-0 items-center", active ? "bg-surface-2" : "group-focus-within:bg-surface-2 group-hover:bg-surface-2")}>
+        <div className={cn(drawer ? "" : "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(pointer:coarse)]:opacity-100")}>
         <Menu
           side={side}
           align="end"
           label={`Actions for ${c.title}`}
           className="min-w-40"
           trigger={(p) => (
-            <button {...p} type="button" aria-label={`Actions for ${c.title}`} title="Actions" className="grid size-8 place-items-center text-fg-2 hover:bg-surface-2 hover:text-fg lg:size-7">
+            <button {...p} type="button" aria-label={`Actions for ${c.title}`} title="Actions" className="grid size-10 place-items-center text-fg-2 hover:text-fg lg:size-8">
               <DotsThree size={18} weight="bold" />
             </button>
           )}
@@ -252,6 +280,7 @@ function Row({ c, active, onDelete, onNavigate }: { c: ConversationSummary; acti
             Delete…
           </MenuItem>
         </Menu>
+        </div>
       </div>
     </li>
   );

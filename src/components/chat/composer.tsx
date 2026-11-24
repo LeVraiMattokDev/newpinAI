@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowUp, Stop } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, CaretDown, Check, Stop } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Switch, SegmentedControl } from "@/components/ui/switch";
+import { Menu, MenuItem } from "@/components/ui/menu";
+import { SegmentedControl } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { formatMicros, tokenCost } from "@/lib/money";
 import { estimateTokens, fmtInt } from "./format";
@@ -13,12 +14,9 @@ import type { Access, Catalog } from "./types";
 export const COLUMN = "w-full px-4 sm:px-6 lg:px-8";
 export const GRID = "xl:grid xl:grid-cols-[minmax(0,72ch)_13rem] xl:gap-x-12";
 
-const estCost = (micros: number) => (micros < 100 ? "<$0.0001" : formatMicros(micros, { precise: true }));
-
-const splitName = (n: string): [string, string] => {
-  const m = /^(.*?)(\s+Flash)$/i.exec(n);
-  return m ? [m[1]!, m[2]!] : [n, ""];
-};
+/** Estimates below $0.001 are noise: not shown. */
+const EST_MIN_MICROS = 1000;
+const REASONING_TIP = "The model reasons before answering. Uses more output tokens.";
 
 export function AccessBanner({ access }: { access: Access }) {
   if (access === "ok") return null;
@@ -62,6 +60,7 @@ export function Composer({
   onStop,
   sendOnEnter,
   inputRef,
+  onJump,
 }: {
   catalog: Catalog | null;
   modelSlug: string | null;
@@ -74,6 +73,8 @@ export function Composer({
   onStop: () => void;
   sendOnEnter: boolean;
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
+  /** When set, a "Jump to latest" chip sits on the composer's top edge. */
+  onJump?: () => void;
 }) {
   const [value, setValue] = useState("");
   const [coarse, setCoarse] = useState(false);
@@ -81,6 +82,8 @@ export function Composer({
   const blocked = !!catalog && catalog.access !== "ok";
   const ready = !!catalog && !blocked && !!model;
   const tokens = estimateTokens(value);
+  const estMicros = model ? tokenCost(tokens, model.inputPrice) : 0;
+  const showEst = !!model && ready && tokens > 0 && estMicros >= EST_MIN_MICROS;
   const canSend = ready && !streaming && value.trim().length > 0;
 
   useEffect(() => {
@@ -122,7 +125,17 @@ export function Composer({
       <div className={GRID}>
         <div className="min-w-0">
           {catalog ? <AccessBanner access={catalog.access} /> : null}
-          <div className={cn("border border-line-strong bg-surface transition-colors duration-[90ms] focus-within:border-accent", blocked && "opacity-60")}>
+          <div className={cn("relative border border-line-strong bg-surface transition-colors duration-[90ms] focus-within:border-fg", blocked && "opacity-60")}>
+            {onJump ? (
+              <button
+                type="button"
+                onClick={onJump}
+                className="absolute top-0 left-1/2 z-10 inline-flex h-6 -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-[2px] border border-line-strong bg-surface px-2 text-xs whitespace-nowrap text-fg-2 after:absolute after:-inset-x-2 after:-inset-y-2 after:content-[''] hover:text-fg [@media(pointer:coarse)]:h-8"
+              >
+                <ArrowDown size={12} />
+                Jump to latest
+              </button>
+            ) : null}
             <textarea
               ref={inputRef}
               value={value}
@@ -149,52 +162,88 @@ export function Composer({
               }}
               className="block max-h-[40dvh] min-h-[52px] w-full resize-none bg-transparent px-3 pt-3.5 pb-1 text-[16px] leading-[1.5] text-fg outline-none placeholder:text-fg-3 disabled:cursor-not-allowed"
             />
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 pt-1 pb-2">
+            <div className="flex items-center gap-2 px-2 pt-1 pb-2 sm:gap-3">
               {catalog && catalog.models.length > 1 ? (
-                <SegmentedControl
-                  label="Model"
-                  size="sm"
-                  value={modelSlug ?? ""}
-                  onChange={onModelChange}
-                  options={catalog.models.map((m) => {
-                    const [base, suffix] = splitName(m.displayName);
-                    return {
+                <>
+                  <SegmentedControl
+                    label="Model"
+                    size="sm"
+                    className="max-sm:hidden"
+                    value={modelSlug ?? ""}
+                    onChange={onModelChange}
+                    options={catalog.models.map((m) => ({
                       value: m.slug,
-                      label: (
-                        <span title={m.displayName}>
-                          {base}
-                          {suffix ? <span className="max-sm:sr-only">{suffix}</span> : null}
-                        </span>
-                      ),
+                      label: <span title={m.displayName}>{m.displayName}</span>,
                       disabled: blocked,
-                    };
-                  })}
-                />
+                    }))}
+                  />
+                  <div className="min-w-0 sm:hidden [&>div]:max-w-full [&>div]:min-w-0">
+                    <Menu
+                      side="top"
+                      align="start"
+                      label="Model"
+                      className="w-[min(18rem,calc(100vw-2rem))]"
+                      trigger={(p) => (
+                        <button
+                          {...p}
+                          type="button"
+                          disabled={blocked}
+                          aria-label={`Model: ${model?.displayName ?? "none"}. Change model`}
+                          className="inline-flex h-10 max-w-full min-w-0 items-center gap-1.5 rounded-[2px] border border-line-strong px-2.5 text-[13px] font-medium text-fg disabled:opacity-45"
+                        >
+                          <span className="min-w-0 truncate">{model?.displayName ?? "Model"}</span>
+                          <CaretDown size={12} weight="bold" className="shrink-0 text-fg-3" />
+                        </button>
+                      )}
+                    >
+                      {catalog.models.map((m) => (
+                        <MenuItem key={m.slug} icon={m.slug === modelSlug ? <Check size={16} /> : <span aria-hidden className="inline-block size-4" />} onSelect={() => onModelChange(m.slug)}>
+                          <span className="block">
+                            {m.displayName}
+                            {m.slug === modelSlug ? <span className="sr-only"> (selected)</span> : null}
+                          </span>
+                          <span className="block font-mono text-[11px] text-fg-3">
+                            {formatMicros(m.inputPrice)} in · {formatMicros(m.outputPrice)} out / 1M
+                          </span>
+                        </MenuItem>
+                      ))}
+                    </Menu>
+                  </div>
+                </>
               ) : model ? (
                 <span className="px-1 font-mono text-xs text-fg-2">{model.displayName}</span>
               ) : null}
-              {model?.supportsReasoning ? (
-                <label className="inline-flex h-7 items-center gap-2 text-[13px] text-fg-2">
-                  Think
-                  <Switch checked={think} onChange={onThinkChange} label="Think (show reasoning)" disabled={blocked} />
-                </label>
-              ) : null}
-              <div className="ml-auto flex items-center gap-3">
-                {model && tokens > 0 && ready ? (
+              {model?.supportsReasoning ? <ReasoningToggle on={think} onChange={onThinkChange} disabled={blocked} /> : null}
+              <div className="ml-auto flex shrink-0 items-center gap-3">
+                {showEst && model ? (
                   <span
-                    className="font-mono text-xs text-fg-3"
+                    className="hidden font-mono text-xs text-fg-3 sm:inline"
                     title="Estimate for this message only (characters ÷ 3 × input price). Earlier turns in the conversation are also sent as input."
                   >
-                    ≈ {fmtInt(tokens)} tok · ≈ {estCost(tokenCost(tokens, model.inputPrice))}
+                    ≈ {fmtInt(tokens)} tok · ≈ {formatMicros(estMicros, { precise: true })}
                   </span>
                 ) : null}
                 {streaming ? (
-                  <Button variant="secondary" onClick={onStop} loading={false} icon={<Stop size={14} weight="fill" />} aria-label="Stop generating" disabled={stopping}>
-                    {stopping ? "Stopping" : "Stop"}
+                  <Button
+                    variant="secondary"
+                    onClick={onStop}
+                    icon={<Stop size={14} weight="fill" />}
+                    aria-label="Stop generating"
+                    disabled={stopping}
+                    className="max-sm:size-10 max-sm:px-0"
+                  >
+                    <span className="max-sm:sr-only">{stopping ? "Stopping" : "Stop"}</span>
                   </Button>
                 ) : (
-                  <Button variant="primary" onClick={submit} disabled={!canSend} icon={<ArrowUp size={14} weight="bold" />} aria-label="Send message">
-                    Send
+                  <Button
+                    variant="primary"
+                    onClick={submit}
+                    disabled={!canSend}
+                    icon={<ArrowUp size={16} weight="bold" />}
+                    aria-label="Send message"
+                    className="max-sm:size-10 max-sm:px-0"
+                  >
+                    <span className="max-sm:sr-only">Send</span>
                   </Button>
                 )}
               </div>
@@ -206,5 +255,35 @@ export function Composer({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Text toggle with an instant tooltip (hover and keyboard focus); the tip is also the button's description. */
+function ReasoningToggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const tipId = useId();
+  return (
+    <span className="group/tip relative inline-flex shrink-0">
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-describedby={tipId}
+        disabled={disabled}
+        onClick={() => onChange(!on)}
+        className={cn(
+          "inline-flex h-7 items-center gap-1.5 rounded-[2px] border px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-[90ms] disabled:opacity-45 [@media(pointer:coarse)]:h-10",
+          on && !disabled ? "border-fg bg-fg text-bg" : "border-line-strong text-fg-2 hover:text-fg",
+        )}
+      >
+        Reasoning
+        <span className={cn("text-xs font-normal max-[400px]:sr-only", on && !disabled ? "text-bg" : "text-fg-3")}>{on && !disabled ? "On" : "Off"}</span>
+      </button>
+      <span
+        id={tipId}
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-0 z-20 mb-1.5 hidden w-56 border border-line bg-surface px-2.5 py-1.5 text-xs leading-snug text-fg-2 shadow-popover group-focus-within/tip:block group-hover/tip:block"
+      >
+        {REASONING_TIP}
+      </span>
+    </span>
   );
 }

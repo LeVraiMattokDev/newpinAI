@@ -109,15 +109,15 @@ const components: Components = {
     ) : null,
   span: ({ node: _n, ...p }) => (("data-caret" in p) ? <Caret /> : <span {...p} />),
   table: ({ node: _n, ...p }) => (
-    <div className="my-5 overflow-x-auto border-y border-line-strong" tabIndex={0} role="region" aria-label="Table">
+    <div className="-mx-4 my-5 overflow-x-auto border-y border-line-strong px-4 sm:mx-0 sm:px-0" tabIndex={0} role="region" aria-label="Table">
       <table className="w-full min-w-max border-collapse text-left text-sm" {...p} />
     </div>
   ),
   thead: ({ node: _n, ...p }) => <thead className="border-b border-line-strong text-fg-2" {...p} />,
   tr: ({ node: _n, ...p }) => <tr className="border-b border-line last:border-b-0" {...p} />,
-  th: ({ node: _n, style: _s, ...p }) => <th className="px-3 py-2 font-medium whitespace-nowrap first:pl-0" {...p} />,
+  th: ({ node: _n, style: _s, ...p }) => <th className="px-2 py-1.5 font-medium whitespace-nowrap first:pl-0 sm:px-3 sm:py-2" {...p} />,
   td: ({ node: _n, style: _s, children, ...p }) => (
-    <td className={NUMERIC.test(textOf(children).trim()) ? "px-3 py-2 text-right font-mono first:pl-0" : "px-3 py-2 align-top first:pl-0"} {...p}>
+    <td className={NUMERIC.test(textOf(children).trim()) ? "px-2 py-1.5 text-right font-mono first:pl-0 sm:px-3 sm:py-2" : "px-2 py-1.5 align-top first:pl-0 sm:px-3 sm:py-2"} {...p}>
       {children}
     </td>
   ),
