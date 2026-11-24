@@ -12,7 +12,8 @@ export default async function SignUpPage() {
   return (
     <AuthShell
       title="Create your account"
-      lead="Free to create. A plan is needed to chat; during early access the PinAI team activates it for you."
+      lead="Free to create. A plan is needed to chat."
+      note="Early access: the PinAI team activates your plan, and no card is collected."
       footer={
         <p>
           Already have an account?{" "}

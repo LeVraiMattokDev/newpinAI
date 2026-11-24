@@ -60,7 +60,7 @@ export function MobileMenu({
         first.focus();
       }
     };
-    const mq = window.matchMedia("(min-width: 1024px)");
+    const mq = window.matchMedia("(min-width: 768px)");
     const onMq = () => mq.matches && setOpen(false);
     document.addEventListener("keydown", onKey);
     mq.addEventListener("change", onMq);
@@ -75,7 +75,7 @@ export function MobileMenu({
   const itemClass = "flex h-14 items-center border-b border-line text-lg font-medium text-fg";
 
   return (
-    <div className="lg:hidden">
+    <div className="md:hidden">
       <button
         ref={buttonRef}
         type="button"

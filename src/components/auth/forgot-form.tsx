@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { sendJson } from "./api";
+import { useAutoFocus } from "./use-autofocus";
 import { FormError } from "./form-error";
 
 export function ForgotForm() {
+  const emailRef = useAutoFocus<HTMLInputElement>();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function ForgotForm() {
             autoCapitalize="none"
             spellCheck={false}
             required
-            autoFocus
+            ref={emailRef}
             className="text-base sm:text-sm"
           />
         )}

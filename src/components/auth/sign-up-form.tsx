@@ -5,11 +5,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { sendJson } from "./api";
+import { useAutoFocus } from "./use-autofocus";
 import { FormError } from "./form-error";
 import { PasswordField } from "./password-field";
 
 export function SignUpForm() {
   const router = useRouter();
+  const nameRef = useAutoFocus<HTMLInputElement>();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,7 +47,7 @@ export function SignUpForm() {
     <form onSubmit={submit} noValidate className="space-y-5">
       <Field label="Name" error={fields.name}>
         {(p) => (
-          <Input {...p} name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required autoFocus maxLength={80} className="text-base sm:text-sm" />
+          <Input {...p} name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required ref={nameRef} maxLength={80} className="text-base sm:text-sm" />
         )}
       </Field>
       <Field label="Email" error={fields.email}>

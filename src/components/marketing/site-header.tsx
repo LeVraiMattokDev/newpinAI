@@ -4,6 +4,7 @@ import { buttonClasses } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n";
 import { Container } from "./container";
 import { MobileMenu } from "./mobile-menu";
+import { NavLink } from "./nav-link";
 
 type Copy = Dictionary["marketing"];
 
@@ -18,19 +19,19 @@ export function SiteHeader({ signedIn, copy, common }: { signedIn: boolean; copy
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg">
       <Container className="flex h-14 items-center justify-between gap-6">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-6 lg:gap-8">
           <Link href="/" aria-label="PinAI" className="inline-flex rounded-[2px]">
             <Logo />
           </Link>
-          <nav aria-label={copy.nav.primary} className="hidden items-center gap-1 lg:flex">
+          <nav aria-label={copy.nav.primary} className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} className={linkClass}>
+              <NavLink key={l.href} href={l.href} className={linkClass}>
                 {l.label}
-              </Link>
+              </NavLink>
             ))}
           </nav>
         </div>
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 md:flex">
           {signedIn ? (
             <Link href="/chat" className={buttonClasses("primary", "md")}>
               {common.openApp}

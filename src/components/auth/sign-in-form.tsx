@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { authLink } from "./auth-shell";
 import { sendJson } from "./api";
+import { useAutoFocus } from "./use-autofocus";
 import { FormError } from "./form-error";
 import { PasswordField } from "./password-field";
 
 export function SignInForm({ next }: { next: string }) {
   const router = useRouter();
+  const emailRef = useAutoFocus<HTMLInputElement>();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ export function SignInForm({ next }: { next: string }) {
             autoCapitalize="none"
             spellCheck={false}
             required
-            autoFocus
+            ref={emailRef}
             className="text-base sm:text-sm"
           />
         )}
