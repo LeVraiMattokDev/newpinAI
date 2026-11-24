@@ -74,3 +74,25 @@ test("unauthenticated visitors are sent to sign-in from private pages", async ({
   await page.goto("/account/usage");
   await expect(page).toHaveURL(/\/sign-in\?next=/);
 });
+
+test("user and model text cannot inject HTML or javascript: links", async ({ page, request }) => {
+  const email = `e2e-${uid()}@pinai.local`;
+  const password = `pw-${uid()}-${uid()}`;
+  await request.post("/api/auth/sign-up", { data: { name: "XSS", email, password } });
+  await sql`insert into subscriptions (user_id, source) select id, 'manual' from users where email = ${email}`;
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await page.waitForURL(/\/chat/);
+  const payload = '<img src=x onerror="window.__xss=1"> [click](javascript:window.__xss=2) <script>window.__xss=3</script>';
+  await page.getByRole("textbox", { name: "Message" }).fill(payload);
+  await page.getByRole("button", { name: "Send message" }).click();
+  await page.waitForURL(/\/chat\/[0-9a-f-]{36}/);
+  await expect(page.getByRole("button", { name: "Send message" })).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+  expect(await page.locator('a[href^="javascript:"]').count()).toBe(0);
+  expect(await page.locator("main img[src='x']").count()).toBe(0);
+});
