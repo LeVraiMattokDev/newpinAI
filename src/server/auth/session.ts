@@ -8,6 +8,7 @@ import { randomToken, sha256 } from "@/server/lib/crypto";
 
 export const SESSION_COOKIE = "pinai_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const MAX_SESSION_AGE_MS = 90 * 24 * 60 * 60 * 1000; // absolute lifetime, regardless of activity
 const RENEW_THRESHOLD_MS = 15 * 24 * 60 * 60 * 1000; // sliding renewal when < 15 days left
 
 export type SessionUser = {
@@ -53,7 +54,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
-    .where(and(eq(schema.sessions.id, id), gt(schema.sessions.expiresAt, new Date())))
+    .where(and(eq(schema.sessions.id, id), gt(schema.sessions.expiresAt, new Date()), gt(schema.sessions.createdAt, new Date(Date.now() - MAX_SESSION_AGE_MS))))
     .limit(1);
   const row = rows[0];
   if (!row || row.status !== "active") return null;

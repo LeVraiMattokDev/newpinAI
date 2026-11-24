@@ -30,6 +30,15 @@ export async function sendJson<T = Record<string, unknown>>(url: string, body: u
 
 /** Only same-site relative paths: starts with "/" but not "//" or "/\". */
 export function safeNext(next: string | null | undefined, fallback = "/chat"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  return next;
+  if (!next || !next.startsWith("/") || next.length > 500) return fallback;
+  // Reject control characters and backslashes (browsers strip/normalise them into "//host").
+  if (/[\u0000-\u001f\u007f\\]/.test(next)) return fallback;
+  try {
+    const base = "https://pinai.invalid";
+    const url = new URL(next, base);
+    if (url.origin !== base) return fallback;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return fallback;
+  }
 }

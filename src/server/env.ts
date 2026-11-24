@@ -37,3 +37,9 @@ export const env = load();
 export const isProduction = env.NODE_ENV === "production";
 
 export const cookieSecure = env.SESSION_COOKIE_SECURE ? env.SESSION_COOKIE_SECURE === "true" : isProduction;
+
+if (isProduction && !cookieSecure) {
+  console.warn(
+    "[pinai] SESSION_COOKIE_SECURE=false in production: session cookies are sent over plain HTTP and HSTS is off. Only acceptable on a private network (e.g. a Tailscale tailnet).",
+  );
+}

@@ -69,6 +69,7 @@ export class MistralProvider implements ChatProvider {
         headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json", Accept: "text/event-stream" },
         body: JSON.stringify(body),
         signal: abort.signal,
+        redirect: "error",
       });
       return { res, abort };
     } catch (err) {
@@ -174,6 +175,7 @@ export class MistralProvider implements ChatProvider {
       res = await fetch(`${this.baseUrl}/v1/models`, {
         headers: { Authorization: `Bearer ${this.apiKey}` },
         signal: AbortSignal.timeout(15_000),
+        redirect: "error",
       });
     } catch (err) {
       throw new ProviderError("unavailable", `Could not reach Mistral: ${(err as Error).message}`);

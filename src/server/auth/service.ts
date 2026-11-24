@@ -62,6 +62,7 @@ export async function changePassword(userId: string, current: string, next: stri
     throw new AppError("invalid_input", "Your current password is incorrect.", 422, { field: "currentPassword" });
   }
   await db.update(schema.users).set({ passwordHash: await hashPassword(next) }).where(eq(schema.users.id, userId));
+  await db.update(schema.passwordResetTokens).set({ usedAt: new Date() }).where(and(eq(schema.passwordResetTokens.userId, userId), isNull(schema.passwordResetTokens.usedAt)));
   await destroyAllSessions(userId, true);
   await audit({ actorId: userId, action: "user.password_changed", targetType: "user", targetId: userId });
 }
@@ -93,7 +94,8 @@ export async function resetPassword(token: string, password: string) {
       .where(and(eq(schema.passwordResetTokens.id, id), isNull(schema.passwordResetTokens.usedAt), gt(schema.passwordResetTokens.expiresAt, new Date())))
       .for("update");
     if (!row) return null;
-    await tx.update(schema.passwordResetTokens).set({ usedAt: new Date() }).where(eq(schema.passwordResetTokens.id, id));
+    // Burn every outstanding reset link for this user, not just this one.
+    await tx.update(schema.passwordResetTokens).set({ usedAt: new Date() }).where(and(eq(schema.passwordResetTokens.userId, row.userId), isNull(schema.passwordResetTokens.usedAt)));
     await tx.update(schema.users).set({ passwordHash: await hashPassword(password) }).where(eq(schema.users.id, row.userId));
     return row.userId;
   });
