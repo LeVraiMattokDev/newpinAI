@@ -1,23 +1,30 @@
 # PinAI — development log
 
-Living tracker so work can resume after an interruption. Newest entries at the top of each section.
+Living tracker so work can resume after an interruption. See also docs/RAPPORT_FINAL.md (hand-off report).
 
-## Status (2026-11-24, night session)
+## Status at hand-off (2026-11-24, ~02:00)
 
 | Area | State |
 |---|---|
-| Foundation (Next 16, Drizzle, Postgres, tokens) | done |
-| Auth core (argon2id, DB sessions, reset tokens, first-admin bootstrap) | done (API) |
-| Credit ledger (reserve → settle, weekly windows, provider budget, capacity) | done + tested |
-| Providers (Mistral streaming, demo provider, registry) | done; Mistral path unit-tested with mocked HTTP, **not yet called live** (needs the owner's key) |
-| Chat API (send/edit/regenerate/stop, SSE, titles) | done, smoke-tested in demo mode |
-| Admin service + server actions | done |
-| Marketing site | built; audit round 1 fixes in progress |
-| Chat UI / Auth+Account UI / Admin UI | built, e2e-tested in demo mode |
-| Core review (Fable 5.2) | done — all Critical/High fixed (docs/reviews/core-review-1.md) |
-| Visual audit round 1 | public: done (docs/reviews/visual-audit-1-public.md) → fixing; app: in progress |
-| Accessibility (axe, WCAG 2.1 AA serious/critical) | clean on all public, account, chat and admin pages |
-| CI | workflow written; GitHub refuses to start jobs (account billing / spending limit) — runs locally |
+| Marketing, pricing, legal drafts, 404 | done, 2 audit rounds |
+| Auth (sign-up/in/out, reset, change password, first-admin /setup) | done, e2e-tested |
+| Chat (streaming, stop, edit, regenerate, search, rename, pin, delete, titles, reasoning, markdown/tables/KaTeX/shiki, mobile) | done, e2e-tested in demo mode |
+| Account (profile, preferences, usage, plan) | done |
+| Admin (overview, users, provider, models, settings, audit) | done |
+| Credit ledger + provider budget | done, unit/integration + e2e tested (incl. concurrency) |
+| Mistral integration | implemented per official docs, mocked-HTTP tests; **not yet called live** (needs the owner's key in Admin → Provider) |
+| Reviews | core review (Fable) fixed; visual audits round 1 (Hydrogen + Fable) and round 2 (Argon) fixed; final security audit (Fable) High/Medium fixed |
+| Accessibility | axe WCAG 2.1 AA: no serious/critical issues on 22 page/theme combinations |
+| Deployment | production build as systemd user service `pinai`, bound to Tailscale 100.98.240.94:3000; DB wiped to a clean state (models only); setup token generated |
+| CI | workflow present; GitHub refuses to start jobs (account billing / spending limit) |
+
+## Remaining / next
+
+1. Connect Mistral and validate live (both models, reasoning values, usage-in-stream).
+2. Confirm the real plan quota (weekly vs monthly) and set it in Admin → Provider.
+3. Fix GitHub Actions billing so CI runs.
+4. HTTPS on the tailnet (`sudo tailscale set --operator=t3code`, then `tailscale serve`), then `SESSION_COOKIE_SECURE=true`.
+5. Stripe integration; Redis for rate limits + in-flight registry before running several instances; script CSP with nonces.
 
 ## Decisions
 
@@ -49,11 +56,7 @@ C1/H1/M3: chat pipeline now plans read-only → reserves → commits under a per
 - `pnpm test:e2e`: API suite (13: auth, reset, CSRF, no-plan refusal, send/regenerate/edit/rename/delete/search, stop, provider failure simulation, quota exhaustion + weekly renewal, concurrent sends, IDOR, admin protection, anonymous 401), UI suite (5: landing/pricing, browser sign-up → blocked → plan → chat with table → reload persistence, Stop button, admin redirect, private-page redirect), a11y suite (axe on 22 page/theme combinations).
 - Smoke: demo chat stream end-to-end via curl (meta → reasoning → text → done), usage summary, conversation list + auto-title.
 
-## Dev accounts (local database only — wiped before hand-off)
+## Dev accounts
 
-admin@pinai.local, sub@pinai.local, free@pinai.local — password `devpassword-123`. These exist only in the local dev database, never in the repo's seed for production.
+During development the local database had admin@/sub@/free@pinai.local test accounts. **They were deleted before hand-off** (database truncated, models kept). To recreate a local test subscriber: `pnpm db:seed --dev`.
 
-## Remaining / next
-
-- Integrate agent work, review, visual audit (independent agents), fixes, e2e suite, security review.
-- Before hand-off: wipe dev DB users, keep models, generate setup token, run production build as a persistent service reachable over Tailscale.

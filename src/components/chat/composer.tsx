@@ -11,7 +11,8 @@ import { formatMicros, tokenCost } from "@/lib/money";
 import { estimateTokens, fmtInt } from "./format";
 import type { Access, Catalog } from "./types";
 
-export const COLUMN = "w-full px-4 sm:px-6 lg:px-8";
+// Centred on very wide screens so the transcript and its margin sit in the middle of the pane.
+export const COLUMN = "w-full px-4 sm:px-6 lg:px-8 min-[1600px]:mx-auto min-[1600px]:max-w-[calc(72ch+13rem+3rem+4rem)]";
 export const GRID = "xl:grid xl:grid-cols-[minmax(0,72ch)_13rem] xl:gap-x-12";
 
 /** Estimates below $0.001 are noise: not shown. */
