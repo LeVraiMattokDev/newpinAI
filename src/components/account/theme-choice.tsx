@@ -11,7 +11,7 @@ export function ThemeChoice() {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   return (
-    <div className="flex items-start justify-between gap-6">
+    <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div>
         <p className="text-sm font-medium">Theme</p>
         <p className="mt-0.5 text-[13px] text-fg-3">Saved on this device.</p>

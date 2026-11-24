@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { BudgetBar } from "@/components/admin/budget-bar";
-import { PageHeader, Row, Section, fmtDateTime, usd } from "@/components/admin/kit";
-import { buttonClasses } from "@/components/ui/button";
+import { Notice, PageHeader, Row, Section, fmtDateTime, usd } from "@/components/admin/kit";
 import { StatusText } from "@/components/ui/misc";
 import { getOverview } from "@/server/admin/service";
 import { requireAdminPage } from "@/server/auth/guards";
@@ -15,9 +14,8 @@ export default async function OverviewPage() {
   const p = o.provider;
   const mrr = (t.theoreticalMrrCents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
   const lowBudget = p ? p.remaining / Math.max(1, p.budget) < 0.2 : false;
-  // The single accent mark: provider errors first, then a nearly empty budget, then a full plan capacity.
-  const attention: "errors" | "budget" | "capacity" | null =
-    t.providerErrors7d > 0 ? "errors" : lowBudget ? "budget" : o.capacity.available === 0 ? "capacity" : null;
+  // The single accent mark: a nearly empty budget, then a full plan capacity. Errors are always danger-coloured.
+  const attention: "budget" | "capacity" | null = lowBudget ? "budget" : o.capacity.available === 0 ? "capacity" : null;
 
   const providerTone = o.services.provider === "ok" ? "success" : o.services.provider === "error" ? "danger" : o.services.provider === "demo" ? "warn" : "neutral";
   const providerWord =
@@ -28,42 +26,37 @@ export default async function OverviewPage() {
       <PageHeader title="Overview" note="Operational ledger. Figures come from the local credit ledger, not from the provider." />
 
       {o.mode === "demo" ? (
-        <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-4 border border-warn px-4 py-4">
-          <div>
-            <p className="text-base font-semibold text-warn">Demo mode</p>
-            <p className="mt-0.5 text-sm text-fg">Demo mode: replies come from the built-in demo provider, not real models.</p>
-            <p className="mt-0.5 text-[13px] text-fg-3">No real credits are consumed. Connect a provider and switch to live mode when you are ready.</p>
-          </div>
-          <Link href="/admin/provider" className={buttonClasses("secondary", "md", "no-underline")}>
-            Go to provider
-          </Link>
-        </div>
+        <Notice tone="warn" className="mb-8 max-w-[68ch]">
+          <p role="status">
+            Demo mode: replies are canned, not from a model. They are deducted from your weekly credit at the real price so you can see how credit works.{" "}
+            <Link href="/admin/provider" className="text-fg underline decoration-line-strong underline-offset-[3px] hover:decoration-accent">
+              Go to provider
+            </Link>
+          </p>
+        </Notice>
       ) : null}
 
       <Section title="Ledger" className="border-t-0 pt-0">
-        <div className="grid gap-x-10 md:grid-cols-2">
-          <dl className="border-t border-line">
-            <Row label="Total users">{t.users}</Row>
-            <Row label="Active users, 7 days" note="Sent at least one request">{t.activeUsers7d}</Row>
-            <Row label="Active plans / capacity limit" accent={attention === "capacity"} note={`${o.capacity.available} slots free`}>
-              {o.capacity.active} / {o.capacity.limit}
-            </Row>
-            <Row label="Monthly recurring revenue" note="Theoretical — payments not live">{mrr}</Row>
-            <Row label="Requests, 7 days">{t.requests7d}</Row>
-            <Row label="Provider errors, 7 days" accent={attention === "errors"} note={t.providerErrors7d ? <Link href="/admin/provider#events" className="text-fg-2 underline">View events</Link> : undefined}>
-              {t.providerErrors7d}
-            </Row>
-          </dl>
-          <dl className="border-t border-line">
-            <Row label="Consumption, 7 days" note={`Real ${usd(t.cost7d - t.demoCost7d)} · Demo ${usd(t.demoCost7d)}`}>{usd(t.cost7d)}</Row>
-            <Row label="Estimated cost events" note="Provider did not report usage; awaiting reconciliation">{t.estimatedEvents7d}</Row>
-            <Row label="Provider budget remaining" accent={attention === "budget"} note={p ? `${p.label} · ${p.budgetPeriod}` : "No provider account"}>
-              {p ? `${usd(p.remaining)} of ${usd(p.budget)}` : "—"}
-            </Row>
-            <Row label="Next provider renewal">{p ? fmtDateTime(p.periodEnd) : "—"}</Row>
-            <Row label="Plan allowance" note="Per subscriber, per week">{usd(o.plan.weeklyAllowance)}</Row>
-          </dl>
-        </div>
+        {/* One grid, shared row tracks: hairlines line up across both columns. */}
+        <dl className="grid gap-x-10 border-t border-line md:grid-flow-col md:grid-rows-6">
+          <Row label="Total users">{t.users}</Row>
+          <Row label="Active users, 7 days" note="Sent at least one request">{t.activeUsers7d}</Row>
+          <Row label="Active plans / capacity limit" accent={attention === "capacity"} note={`${o.capacity.available} slots free`}>
+            {o.capacity.active} / {o.capacity.limit}
+          </Row>
+          <Row label="Monthly recurring revenue" note="Theoretical: payments not live">{mrr}</Row>
+          <Row label="Requests, 7 days">{t.requests7d}</Row>
+          <Row label="Provider errors, 7 days" danger={t.providerErrors7d > 0} note={t.providerErrors7d ? <Link href="/admin/provider#events" className="text-fg-2 underline">View events</Link> : undefined}>
+            {t.providerErrors7d}
+          </Row>
+          <Row label="Consumption, 7 days" note={`Real ${usd(t.cost7d - t.demoCost7d)} · Demo ${usd(t.demoCost7d)}`}>{usd(t.cost7d)}</Row>
+          <Row label="Estimated cost events" note="Awaiting provider reconciliation">{t.estimatedEvents7d}</Row>
+          <Row label="Provider budget remaining" accent={attention === "budget"} note={p ? `${p.label} · ${p.budgetPeriod}` : "No provider account"}>
+            {p ? `${usd(p.remaining)} of ${usd(p.budget)}` : "—"}
+          </Row>
+          <Row label="Next provider renewal" note={p ? undefined : "No provider account"}>{p ? fmtDateTime(p.periodEnd) : "—"}</Row>
+          <Row label="Plan allowance" note="Per subscriber, per week">{usd(o.plan.weeklyAllowance)}</Row>
+        </dl>
         {p ? (
           <div className="mt-6 max-w-2xl">
             <p className="mb-1 text-[13px] text-fg-2">Provider budget this {p.budgetPeriod === "weekly" ? "week" : "month"}</p>
@@ -73,7 +66,7 @@ export default async function OverviewPage() {
       </Section>
 
       <Section title="Services">
-        <dl className="max-w-xl border-t border-line">
+        <dl className="border-t border-line md:w-[calc(50%-1.25rem)]">
           <Row label="Database">
             <StatusText tone={o.services.database === "ok" ? "success" : "danger"}>{o.services.database === "ok" ? "Operational" : "Unreachable"}</StatusText>
           </Row>

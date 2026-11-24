@@ -48,9 +48,11 @@ export function ProfileForm({ name: initial, email }: { name: string; email: str
       </Field>
       <FormError message={error} />
       <div className="flex items-center gap-3">
-        <Button type="submit" variant="primary" loading={busy} disabled={!dirty}>
-          Save name
-        </Button>
+        {dirty || busy ? (
+          <Button type="submit" variant="secondary" loading={busy}>
+            Save name
+          </Button>
+        ) : null}
         <SavedNote show={saved} />
       </div>
     </form>

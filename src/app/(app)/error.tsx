@@ -9,7 +9,7 @@ export default function AppError({ error, unstable_retry }: { error: Error & { d
     console.error(error);
   }, [error]);
   return (
-    <div className="mx-auto w-full max-w-[1264px] px-4 py-16 sm:px-6 lg:px-8">
+    <main id="main" className="w-full px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <div className="max-w-md">
         <h1 className="type-h2">Something went wrong</h1>
         <p className="mt-3 text-[15px] text-fg-2">This page failed to load. Your conversations and credit are not affected.</p>
@@ -23,6 +23,6 @@ export default function AppError({ error, unstable_retry }: { error: Error & { d
           </Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

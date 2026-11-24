@@ -4,6 +4,7 @@ import { useState } from "react";
 import { updatePlanSettings } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
+import { StatusText } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { Notice } from "./kit";
 import { ConfirmAction, Feedback, useAction } from "./use-action";
@@ -34,7 +35,7 @@ export function SettingsForm({ allowanceUsd, signupsEnabled, allowOvercommit, pr
             <Field label="Dollars per week" error={invalid ? "Enter an amount from 0 to 1000." : null} className="w-48">
               {(f) => <Input {...f} inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} className="font-mono" />}
             </Field>
-            <Button type="submit" size="sm" variant="secondary" loading={a.pending} disabled={invalid || n === allowanceUsd} className="mb-[1px]">
+            <Button type="submit" size="md" variant="secondary" loading={a.pending} disabled={invalid || n === allowanceUsd}>
               Save
             </Button>
           </div>
@@ -57,8 +58,11 @@ export function SettingsForm({ allowanceUsd, signupsEnabled, allowOvercommit, pr
 
       <div className={row}>
         <div>
-          <h2 className="text-sm font-medium text-danger">Allow over-allocation</h2>
-          <p className="mt-0.5 text-[13px] text-fg-3">Danger. Off by default.</p>
+          <h2 className="flex flex-wrap items-center gap-x-3 text-sm font-medium">
+            Allow over-allocation
+            <StatusText tone="danger">Danger</StatusText>
+          </h2>
+          <p className="mt-0.5 text-[13px] text-fg-3">Off by default.</p>
         </div>
         <OvercommitControl on={allowOvercommit} />
       </div>
@@ -80,14 +84,14 @@ export function SettingsForm({ allowanceUsd, signupsEnabled, allowOvercommit, pr
 function OvercommitControl({ on }: { on: boolean }) {
   const { pending, error, done, run } = useAction();
   return (
-    <div className="max-w-xl space-y-3">
+    <div className="max-w-[68ch] space-y-3">
       <p className="text-sm text-fg-2">
         Normally the server refuses a subscriber limit whose weekly allowances exceed the provider budget (after the reserve). With over-allocation on, you can sell more credit than the provider can cover: if everyone spends their allowance, the
         provider budget runs out and requests fail for everyone.
       </p>
       {on ? (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-danger">Over-allocation is ON.</span>
+          <StatusText tone="danger">Over-allocation is on</StatusText>
           <Button size="sm" variant="secondary" loading={pending} onClick={() => run(() => updatePlanSettings({ allowOvercommit: false }), "Over-allocation disabled")}>
             Turn off
           </Button>
@@ -96,6 +100,7 @@ function OvercommitControl({ on }: { on: boolean }) {
       ) : (
         <ConfirmAction
           label="Enable over-allocation"
+          variant="danger"
           danger
           title="Enable over-allocation?"
           description="Plans may then promise more weekly credit than the provider budget can pay for. A shortfall is paid by you, and requests will fail once the budget is spent."

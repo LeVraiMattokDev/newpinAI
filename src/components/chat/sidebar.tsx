@@ -69,7 +69,7 @@ export function Sidebar({ onNavigate, variant = "rail" }: { onNavigate?: () => v
 
       <div className="space-y-3 px-3 pb-3">
         <Button variant="secondary" className="w-full min-w-0 justify-between gap-2 px-3" onClick={shell.newConversation}>
-          <span className="min-w-0 truncate">New conversation</span>
+          <span className="min-w-0 truncate">New chat</span>
           <span aria-hidden className="hidden shrink-0 items-center gap-0.5 whitespace-nowrap lg:inline-flex">
             {(mac ? ["⇧", "⌘", "O"] : ["Ctrl", "⇧", "O"]).map((k) => (
               <Kbd key={k} className="h-[18px] min-w-4 shrink-0 px-[3px] text-[10px] whitespace-nowrap">

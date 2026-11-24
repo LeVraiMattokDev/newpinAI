@@ -8,13 +8,17 @@ import { Field, Input, Textarea } from "@/components/ui/input";
 import { StatusText } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import type { listModelsWithStats } from "@/server/admin/service";
-import { TableWrap, Td, Th, usd } from "./kit";
+import { Row, TableWrap, Td, Th, usd } from "./kit";
 import { Feedback, useAction } from "./use-action";
 
 type M = Awaited<ReturnType<typeof listModelsWithStats>>[number];
 type TestOut = { ok: boolean; demo: boolean; latencyMs: number; reply: string; usageReported: boolean; inputTokens: number; outputTokens: number; cost: number; error: string | null };
 
-const price = (micros: number) => `$${(micros / 1e6).toFixed(micros % 10_000 === 0 ? 2 : 4)}`;
+const prices = (m: M) => {
+  const vals = [m.inputPrice, m.cachedInputPrice, m.outputPrice];
+  const d = vals.some((v) => v % 10_000 !== 0) ? 4 : 2;
+  return vals.map((v) => `$${(v / 1e6).toFixed(d)}`).join(" / ");
+};
 
 function Avail({ v }: { v: boolean | null }) {
   return v === null ? <span className="text-fg-3">unknown</span> : <StatusText tone={v ? "success" : "danger"}>{v ? "yes" : "no"}</StatusText>;
@@ -35,16 +39,12 @@ export function ModelsTable({ models, mode }: { models: M[]; mode: "demo" | "liv
   const editing = models.find((m) => m.id === editId) ?? null;
   return (
     <>
-      <TableWrap label="Models">
+      <TableWrap label="Models" className="hidden md:block">
         <thead>
           <tr>
-            <Th>Name</Th>
-            <Th>Vendor</Th>
-            <Th>Provider model id</Th>
+            <Th>Model</Th>
             <Th>Enabled</Th>
-            <Th right>In / 1M</Th>
-            <Th right>Cached / 1M</Th>
-            <Th right>Out / 1M</Th>
+            <Th right>In / cached / out per 1M</Th>
             <Th right>Max out</Th>
             <Th>Reasoning off / on</Th>
             <Th>At provider</Th>
@@ -58,15 +58,14 @@ export function ModelsTable({ models, mode }: { models: M[]; mode: "demo" | "liv
         <tbody>
           {models.map((m) => (
             <tr key={m.id} className={m.id === editId ? "bg-surface-2/60" : "hover:bg-surface-2/40"}>
-              <Td className="font-medium">{m.displayName}</Td>
-              <Td className="text-fg-2">{m.vendor}</Td>
-              <Td mono>{m.providerModelId}</Td>
+              <Td className="h-12">
+                <span className="block font-medium">{m.displayName}</span>
+                <span className="block font-mono text-xs text-fg-3">{m.providerModelId}</span>
+              </Td>
               <Td>
                 <EnabledSwitch m={m} />
               </Td>
-              <Td right mono>{price(m.inputPrice)}</Td>
-              <Td right mono>{price(m.cachedInputPrice)}</Td>
-              <Td right mono>{price(m.outputPrice)}</Td>
+              <Td right mono>{prices(m)}</Td>
               <Td right mono>{m.maxOutputTokens.toLocaleString("en-US")}</Td>
               <Td mono>
                 {m.reasoning.off ?? "—"} / {m.reasoning.on ?? "—"}
@@ -87,6 +86,41 @@ export function ModelsTable({ models, mode }: { models: M[]; mode: "demo" | "liv
           ))}
         </tbody>
       </TableWrap>
+
+      {/* Below md: one definition list per model. */}
+      <ul aria-label="Models" className="md:hidden">
+        {models.map((m) => (
+          <li key={m.id} className="border-t border-line py-4 first:border-t-0 first:pt-0">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-medium">{m.displayName}</p>
+                <p className="truncate font-mono text-xs text-fg-3">{m.providerModelId}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <EnabledSwitch m={m} />
+                <Button size="sm" variant="secondary" aria-label={`Edit ${m.displayName}`} onClick={() => setEditId(m.id)}>
+                  Edit
+                </Button>
+              </div>
+            </div>
+            <dl className="mt-3 border-t border-line">
+              <Row label="In / cached / out per 1M">{prices(m)}</Row>
+              <Row label="Max output">{m.maxOutputTokens.toLocaleString("en-US")}</Row>
+              <Row label="Reasoning off / on">
+                {m.reasoning.off ?? "—"} / {m.reasoning.on ?? "—"}
+              </Row>
+              <Row label="At provider">
+                <Avail v={m.availableAtProvider} />
+              </Row>
+              <Row label="Requests, 7 days">{m.stats7d.requests}</Row>
+              <Row label="Cost, 7 days">{usd(m.stats7d.cost)}</Row>
+              <Row label="Failed / provider errors">
+                {m.stats7d.failures} / {m.stats7d.providerErrors}
+              </Row>
+            </dl>
+          </li>
+        ))}
+      </ul>
       {editing ? <EditPanel key={editing.id} m={editing} mode={mode} onClose={() => setEditId(null)} /> : null}
     </>
   );

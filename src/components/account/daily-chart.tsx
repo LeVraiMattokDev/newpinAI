@@ -28,6 +28,39 @@ export function DailyChart({ daily, weekStart, now }: { daily: DailyPoint[]; wee
   const slot = 100 / days.length;
   const summary = total > 0 ? `Spend per day over the last 28 days, ${formatMicros(total)} in total. Highest day ${label(peak.key)}, ${formatMicros(peak.cost)}.` : "No spend in the last 28 days.";
 
+  const activeDays = days.filter((d) => d.cost > 0 || d.requests > 0);
+
+  // Under a week of data a 28-bar chart is mostly empty axis: show the days that have data instead.
+  if (activeDays.length < 7) {
+    if (!activeDays.length) return <p className="text-sm text-fg-2">No spend in the last 28 days.</p>;
+    return (
+      <div>
+        <div className="max-w-[560px] border-t border-line">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">Spend per day, days with activity in the last 28 days</caption>
+            <thead className="text-[13px] text-fg-3">
+              <tr>
+                <th scope="col" className="py-2 pr-4 font-medium">Day (UTC)</th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">Requests</th>
+                <th scope="col" className="py-2 text-right font-medium">Cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...activeDays].reverse().map((d) => (
+                <tr key={d.key} className="border-t border-line">
+                  <th scope="row" className="py-2 pr-4 font-mono text-[13px] font-normal text-fg-2">{d.key}</th>
+                  <td className="py-2 pr-4 text-right font-mono text-[13px]">{d.requests}</td>
+                  <td className="py-2 text-right font-mono text-[13px]">{formatMicros(d.cost, { precise: true })}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-[13px] text-fg-3">A chart appears once there are 7 days of activity. Days are UTC calendar days.</p>
+      </div>
+    );
+  }
+
   return (
     <div>
       {peak.cost > 0 ? (

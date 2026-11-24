@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartBar, ChatCircle, Desktop, GearSix, Moon, ShieldCheck, SignOut, Sun } from "@phosphor-icons/react";
+import { ChartBar, ChatCircle, Receipt, Desktop, GearSix, Moon, ShieldCheck, SignOut, Sun } from "@phosphor-icons/react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { setThemeWithTransition } from "@/components/theme/theme-toggle";
@@ -52,6 +52,9 @@ export function AccountMenu({ user, className, side = "bottom", align = "end" }:
       </MenuItem>
       <MenuItem href="/account/usage" icon={<ChartBar />}>
         Usage
+      </MenuItem>
+      <MenuItem href="/account/plan" icon={<Receipt />}>
+        Plan
       </MenuItem>
       <MenuItem href="/account" icon={<GearSix />}>
         Account settings

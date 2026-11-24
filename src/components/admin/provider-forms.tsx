@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { StatusText } from "@/components/ui/misc";
-import { Switch } from "@/components/ui/switch";
+import { SegmentedControl, Switch } from "@/components/ui/switch";
 import type { ProviderAccountDTO } from "@/server/admin/service";
 import { BudgetBar } from "./budget-bar";
 import { Notice, Row, fmtDateTime, usd } from "./kit";
@@ -54,6 +54,25 @@ function TestResultView({ result }: { result: TestResult }) {
   );
 }
 
+const PERIODS = [
+  { value: "weekly", label: "Weekly" },
+  { value: "monthly", label: "Monthly" },
+] as const satisfies { value: "weekly" | "monthly"; label: string }[];
+
+/** A full-width radio row: native input (keyboard, screen readers) with a square marker that follows the system's flat style. */
+function RadioRow({ name, value, checked, onChange, title, hint }: { name: string; value: string; checked: boolean; onChange: () => void; title: string; hint: string }) {
+  return (
+    <label className="flex min-h-10 cursor-pointer items-start gap-3 border border-line px-3 py-2.5 has-[:checked]:border-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+      <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="peer sr-only" />
+      <span aria-hidden className="mt-0.5 grid size-4 shrink-0 place-items-center border border-line-strong bg-surface peer-checked:border-fg peer-checked:after:size-2 peer-checked:after:bg-fg peer-checked:after:content-['']" />
+      <span>
+        <span className="block text-sm">{title}</span>
+        <span className="block text-[13px] text-fg-3">{hint}</span>
+      </span>
+    </label>
+  );
+}
+
 const weeklyEquivalent = (budgetUsd: number, reserveUsd: number, period: "weekly" | "monthly") => {
   const usable = Math.max(0, budgetUsd - reserveUsd);
   return period === "weekly" ? usable : Math.floor(((usable * 7) / 30.44) * 100) / 100;
@@ -84,7 +103,7 @@ export function ModeSwitch({ mode, hasAccount }: { mode: "demo" | "live"; hasAcc
       <ConfirmAction
         label={`Switch to ${target}`}
         size="sm"
-        variant={target === "live" ? "primary" : "secondary"}
+        variant="secondary"
         title={target === "live" ? "Switch to live mode?" : "Switch to demo mode?"}
         description={
           target === "live" ? (
@@ -127,7 +146,7 @@ export function HowToGetKey() {
           <li>Go to API keys, create a key and copy it once.</li>
         </ol>
       </div>
-      <Notice tone="warn" className="md:col-span-2">
+      <Notice tone="warn" className="max-w-[68ch] md:col-span-2">
         <strong>Terms limitation.</strong> Mistral’s consumer terms limit a personal Le Chat or Vibe plan to your own individual use: you may not share the account or combine it with a product offered to other people. PinAI therefore keeps
         personal plan keys <strong>admin-only</strong>: only your own requests use them. Serving subscribers requires a commercial La Plateforme key that you confirm is covered by Mistral’s commercial terms.
       </Notice>
@@ -189,20 +208,14 @@ export function ConnectForm({ planAllowanceUsd }: { planAllowanceUsd: number }) 
       </Field>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Credential type</legend>
+        <legend className="mb-1 text-sm font-medium">Credential type</legend>
         {(
           [
-            ["plan_key", "Personal plan key (Le Chat / Vibe subscription) — admin-only use", "Only your own requests will use it. It can never serve subscribers."],
-            ["api_key", "Commercial API key (La Plateforme) — can serve subscribers", "Requires a separate confirmation before it is opened to subscribers."],
+            ["plan_key", "Personal plan key (Le Chat / Vibe subscription): admin-only use", "Only your own requests will use it. It can never serve subscribers."],
+            ["api_key", "Commercial API key (La Plateforme): can serve subscribers", "Requires a separate confirmation before it is opened to subscribers."],
           ] as const
         ).map(([v, title, hint]) => (
-          <label key={v} className="flex cursor-pointer items-start gap-3 border border-line px-3 py-2 has-[:checked]:border-fg">
-            <input type="radio" name="credentialType" value={v} checked={type === v} onChange={() => setType(v)} className="mt-1 accent-[var(--accent)]" />
-            <span>
-              <span className="block text-sm">{title}</span>
-              <span className="block text-[13px] text-fg-3">{hint}</span>
-            </span>
-          </label>
+          <RadioRow key={v} name="credentialType" value={v} checked={type === v} onChange={() => setType(v)} title={title} hint={hint} />
         ))}
       </fieldset>
 
@@ -210,17 +223,10 @@ export function ConnectForm({ planAllowanceUsd }: { planAllowanceUsd: number }) 
         <Field label="Budget (USD)" error={show("budget")}>
           {(f) => <Input {...f} inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} className="font-mono" />}
         </Field>
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium">Budget period</legend>
-          <div className="flex gap-4 pt-1.5">
-            {(["weekly", "monthly"] as const).map((p) => (
-              <label key={p} className="flex items-center gap-2 text-sm">
-                <input type="radio" name="period" checked={period === p} onChange={() => setPeriod(p)} className="accent-[var(--accent)]" />
-                {p === "weekly" ? "Weekly" : "Monthly"}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium">Budget period</p>
+          <SegmentedControl label="Budget period" value={period} onChange={setPeriod} options={PERIODS} />
+        </div>
         <p className="text-[13px] text-fg-3 sm:col-span-2">
           Mistral describes Vibe plan budgets as <strong>monthly</strong>. Check your real quota in Mistral’s admin panel and configure it here; there is no API to read it.
         </p>
@@ -346,20 +352,19 @@ export function AccountPanel({ a, planAllowanceUsd, mode }: { a: ProviderAccount
           }}
         >
           <Field label="New API key">{(f) => <Input {...f} type="password" autoComplete="off" spellCheck={false} value={newKey} onChange={(e) => setNewKey(e.target.value)} className="font-mono" />}</Field>
-          <fieldset className="flex flex-wrap gap-x-5 gap-y-1">
-            <legend className="sr-only">Credential type of the new key</legend>
-            {(
-              [
-                ["plan_key", "Personal plan key"],
-                ["api_key", "Commercial API key"],
-              ] as const
-            ).map(([v, t]) => (
-              <label key={v} className="flex items-center gap-2 text-sm">
-                <input type="radio" name="newType" checked={newType === v} onChange={() => setNewType(v)} className="accent-[var(--accent)]" />
-                {t}
-              </label>
-            ))}
-          </fieldset>
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Credential type of the new key</p>
+            <SegmentedControl
+              label="Credential type of the new key"
+              className="max-w-full flex-wrap"
+              value={newType}
+              onChange={setNewType}
+              options={[
+                { value: "plan_key", label: "Personal plan key" },
+                { value: "api_key", label: "Commercial API key" },
+              ]}
+            />
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" variant="secondary" loading={replaceAct.pending} disabled={newKey.trim().length < 10}>
               Replace key
@@ -386,15 +391,10 @@ export function AccountPanel({ a, planAllowanceUsd, mode }: { a: ProviderAccount
             <Field label="Reserve (USD)">{(f) => <Input {...f} inputMode="decimal" value={reserve} onChange={(e) => setReserve(e.target.value)} className="font-mono" />}</Field>
             <Field label="Max active plans">{(f) => <Input {...f} inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value)} className="font-mono" />}</Field>
           </div>
-          <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <legend className="mb-1 text-sm font-medium">Budget period</legend>
-            {(["weekly", "monthly"] as const).map((p) => (
-              <label key={p} className="flex items-center gap-2 text-sm">
-                <input type="radio" name="bperiod" checked={period === p} onChange={() => setPeriod(p)} className="accent-[var(--accent)]" />
-                {p === "weekly" ? "Weekly" : "Monthly"}
-              </label>
-            ))}
-          </fieldset>
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">Budget period</p>
+            <SegmentedControl label="Budget period" value={period} onChange={setPeriod} options={PERIODS} />
+          </div>
           {budgetValid ? <CapacityLine max={nM} allowanceUsd={planAllowanceUsd} budgetUsd={nB} reserveUsd={nR} period={period} /> : <p className="text-[13px] text-danger">Check the figures: the reserve cannot exceed the budget.</p>}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" variant="secondary" loading={budgetAct.pending} disabled={!budgetValid}>

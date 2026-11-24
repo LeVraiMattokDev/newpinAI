@@ -36,7 +36,32 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           </Link>
         ) : null}
       </form>
-      <TableWrap label="Users" maxH="max-h-[75vh]">
+      {/* Below md: stacked rows (name, email, then status · plan · used). */}
+      <div className="md:hidden">
+        {users.length === 0 ? (
+          <p className="border-y border-line py-3 text-sm text-fg-3">No users match “{q}”.</p>
+        ) : (
+          <ul aria-label="Users" className="border-t border-line">
+            {users.map((u) => (
+              <li key={u.id} className="border-b border-line py-2.5">
+                <Link href={`/admin/users/${u.id}`} className="block py-1 font-medium text-fg underline decoration-line-strong">
+                  {u.name}
+                  {u.role === "admin" ? <span className="ml-2 text-xs font-normal text-fg-3 no-underline">Admin</span> : null}
+                </Link>
+                <p className="truncate text-[13px] text-fg-2">{u.email}</p>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[13px]">
+                  <StatusText tone={u.status === "active" ? "success" : "danger"}>{u.status === "active" ? "Active" : "Suspended"}</StatusText>
+                  <span aria-hidden className="text-fg-3">·</span>
+                  <span className={u.hasActivePlan ? "text-fg" : "text-fg-3"}>{u.hasActivePlan ? "PinAI" : "No plan"}</span>
+                  <span aria-hidden className="text-fg-3">·</span>
+                  <span className="font-mono text-fg-2">{u.hasActivePlan && u.walletAllowance !== null ? `${usd(u.walletUsed ?? 0)} / ${usd(u.walletAllowance)}` : "—"}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <TableWrap label="Users" maxH="max-h-[75vh]" className="hidden md:block">
         <thead>
           <tr>
             <Th>Name</Th>
