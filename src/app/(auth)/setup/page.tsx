@@ -4,7 +4,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { SetupForm } from "@/components/auth/setup-form";
 import { adminExists, ensureSetupToken } from "@/server/auth/bootstrap";
 
-export const metadata: Metadata = { title: "Set up PinAI", robots: { index: false } };
+export const metadata: Metadata = { title: "First-time setup", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function SetupPage() {

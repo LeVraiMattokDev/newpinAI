@@ -5,15 +5,18 @@
 [Unit]
 Description=PinAI (Next.js production server)
 After=network-online.target
+# Keep retrying (e.g. while the Tailscale interface or database is still coming up).
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
 WorkingDirectory=%h/.t3/projects/newpinai
 Environment=NODE_ENV=production
 Environment=PATH=%h/.local/node/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=%h/.local/node/bin/pnpm exec next start -H 127.0.0.1 -p 3000
-Restart=on-failure
-RestartSec=3
+ExecStart=%h/.local/node/bin/pnpm exec next start -H ${PINAI_HOST} -p 3000
+Environment=PINAI_HOST=127.0.0.1
+Restart=always
+RestartSec=5
 
 [Install]
 WantedBy=default.target

@@ -51,6 +51,19 @@ See [`docs/MISTRAL.md`](docs/MISTRAL.md). In short: **Admin → Provider → Con
 
 Important: Mistral's consumer terms (Le Chat / Vibe plans) forbid sharing or reselling subscription access. A personal **plan key** therefore stays **admin-only** in PinAI. Serving subscribers needs a **commercial API key** from La Plateforme and an explicit confirmation in the admin.
 
+## Running it persistently (single host)
+
+`deploy/pinai.service` is a systemd **user** unit that runs the production build (`pnpm build` first):
+
+```bash
+cp deploy/pinai.service ~/.config/systemd/user/   # set PINAI_HOST (bind address) inside
+systemctl --user daemon-reload && systemctl --user enable --now pinai
+journalctl --user -u pinai -f                      # logs
+# after pulling changes:  pnpm install && pnpm db:migrate && pnpm build && systemctl --user restart pinai
+```
+
+On the current host it binds to the Tailscale address only (`100.98.240.94:3000`), so it is reachable from the tailnet and not from the public internet. Plain HTTP inside the tailnet is encrypted by WireGuard; for HTTPS run once `sudo tailscale set --operator=$USER`, then `tailscale serve --bg --https=10443 http://100.98.240.94:3000`, and set `APP_URL=https://<machine>.<tailnet>.ts.net:10443`, `SESSION_COOKIE_SECURE=true`. The development server (`pnpm dev`) can run alongside it on another port (`pnpm dev -p 3001 -H 127.0.0.1`).
+
 ## Scripts
 
 | Command | What it does |
