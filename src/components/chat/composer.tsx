@@ -275,7 +275,7 @@ function ReasoningToggle({ on, onChange, disabled }: { on: boolean; onChange: (v
         )}
       >
         Reasoning
-        <span className={cn("text-xs font-normal max-[400px]:sr-only", on && !disabled ? "text-bg" : "text-fg-3")}>{on && !disabled ? "On" : "Off"}</span>
+        <span className={cn("text-xs font-normal", on && !disabled ? "text-bg" : "text-fg-3")}>{on && !disabled ? "On" : "Off"}</span>
       </button>
       <span
         id={tipId}

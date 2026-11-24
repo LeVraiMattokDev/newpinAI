@@ -27,7 +27,7 @@ export default async function PlanPage() {
           <h2 id="plan-status" className="sr-only">
             Your plan
           </h2>
-          <p className="type-h2 font-mono">$10.00 / month</p>
+          <p className="type-h2 font-mono lg:flex lg:h-9 lg:items-end">$10.00 / month</p>
           <Facts className="mt-5">
             <Fact label="Status" note={active ? "Early access: activated by the PinAI team, no card charged yet." : undefined}>
               {active ? <StatusText tone="success">Active</StatusText> : <StatusText tone="warn">No plan</StatusText>}
@@ -55,7 +55,7 @@ export default async function PlanPage() {
         </section>
 
         <section aria-labelledby="plan-included">
-          <h2 id="plan-included" className="type-h3">
+          <h2 id="plan-included" className="type-h3 lg:flex lg:h-9 lg:items-end">
             What is included
           </h2>
           <Facts className="mt-5">

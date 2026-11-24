@@ -225,7 +225,7 @@ export function ConnectForm({ planAllowanceUsd }: { planAllowanceUsd: number }) 
         </Field>
         <div className="space-y-1.5">
           <p className="text-sm font-medium">Budget period</p>
-          <SegmentedControl label="Budget period" value={period} onChange={setPeriod} options={PERIODS} />
+          <SegmentedControl label="Budget period" value={period} onChange={setPeriod} options={PERIODS} className="h-10 items-stretch sm:h-9 [&>button]:h-auto" />
         </div>
         <p className="text-[13px] text-fg-3 sm:col-span-2">
           Mistral describes Vibe plan budgets as <strong>monthly</strong>. Check your real quota in Mistral’s admin panel and configure it here; there is no API to read it.

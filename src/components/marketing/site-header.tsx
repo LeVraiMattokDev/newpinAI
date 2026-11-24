@@ -15,15 +15,15 @@ export function SiteHeader({ signedIn, copy, common }: { signedIn: boolean; copy
     { href: "/#faq", label: copy.nav.faq },
   ];
   const linkClass =
-    "inline-flex h-9 items-center rounded-[2px] px-3 text-sm font-medium text-fg-2 transition-colors duration-[90ms] hover:text-fg";
+    "inline-flex h-full items-center px-3 text-sm font-medium text-fg-2 transition-colors duration-[90ms] hover:text-fg";
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg">
       <Container className="flex h-14 items-center justify-between gap-6">
-        <div className="flex items-center gap-6 lg:gap-8">
+        <div className="flex h-full items-center gap-6 lg:gap-8">
           <Link href="/" aria-label="PinAI" className="inline-flex rounded-[2px]">
             <Logo />
           </Link>
-          <nav aria-label={copy.nav.primary} className="hidden items-center gap-1 md:flex">
+          <nav aria-label={copy.nav.primary} className="hidden h-full items-center gap-1 md:flex">
             {links.map((l) => (
               <NavLink key={l.href} href={l.href} className={linkClass}>
                 {l.label}

@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 export function Section({ title, description, children, className, id }: { title: string; description?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) {
   const hid = `${id ?? title.toLowerCase().replace(/\W+/g, "-")}-h`;
   return (
-    <section aria-labelledby={hid} className={cn("grid max-w-[880px] gap-x-12 gap-y-4 border-t border-line py-8 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]", className)}>
+    <section aria-labelledby={hid} className={cn("grid max-w-[880px] gap-x-12 gap-y-4 border-t border-line py-6 lg:grid-cols-[minmax(0,240px)_minmax(0,1fr)]", className)}>
       <div>
         <h2 id={hid} className="type-h3">
           {title}
@@ -18,7 +18,7 @@ export function Section({ title, description, children, className, id }: { title
 
 export function PageHeading({ title, lead, children }: { title: string; lead?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 lg:mb-10">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 lg:mb-8">
       <div className="min-w-0">
         <h1 className="type-h2">{title}</h1>
         {lead ? <p className="mt-2 max-w-[60ch] text-[15px] text-fg-2 [text-wrap:balance]">{lead}</p> : null}

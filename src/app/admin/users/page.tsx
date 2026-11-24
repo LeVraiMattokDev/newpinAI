@@ -44,9 +44,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <ul aria-label="Users" className="border-t border-line">
             {users.map((u) => (
               <li key={u.id} className="border-b border-line py-2.5">
-                <Link href={`/admin/users/${u.id}`} className="block py-1 font-medium text-fg underline decoration-line-strong">
-                  {u.name}
-                  {u.role === "admin" ? <span className="ml-2 text-xs font-normal text-fg-3 no-underline">Admin</span> : null}
+                <Link href={`/admin/users/${u.id}`} className="flex items-baseline gap-2 py-1 no-underline">
+                  <span className="font-medium text-fg underline decoration-line-strong">{u.name}</span>
+                  {u.role === "admin" ? <span className="text-xs font-normal text-fg-3">Admin</span> : null}
                 </Link>
                 <p className="truncate text-[13px] text-fg-2">{u.email}</p>
                 <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[13px]">

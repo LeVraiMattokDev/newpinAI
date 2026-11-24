@@ -14,11 +14,9 @@ import { Feedback, useAction } from "./use-action";
 type M = Awaited<ReturnType<typeof listModelsWithStats>>[number];
 type TestOut = { ok: boolean; demo: boolean; latencyMs: number; reply: string; usageReported: boolean; inputTokens: number; outputTokens: number; cost: number; error: string | null };
 
-const prices = (m: M) => {
-  const vals = [m.inputPrice, m.cachedInputPrice, m.outputPrice];
-  const d = vals.some((v) => v % 10_000 !== 0) ? 4 : 2;
-  return vals.map((v) => `$${(v / 1e6).toFixed(d)}`).join(" / ");
-};
+// Each price at its own minimal precision (two decimals, up to four when needed): $0.30 / $0.007 / $1.20.
+const price = (v: number) => `$${(v / 1e6).toFixed(4).replace(/(\.\d{2})(\d*?)0+$/, "$1$2")}`;
+const prices = (m: M) => [m.inputPrice, m.cachedInputPrice, m.outputPrice].map(price).join(" / ");
 
 function Avail({ v }: { v: boolean | null }) {
   return v === null ? <span className="text-fg-3">unknown</span> : <StatusText tone={v ? "success" : "danger"}>{v ? "yes" : "no"}</StatusText>;

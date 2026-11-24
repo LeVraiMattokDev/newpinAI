@@ -210,8 +210,8 @@
 /* KaTeX: keep inline maths on the text line; give display maths room instead of clipping it. */
 .katex {
   font-size: 1.05em;
-  line-height: 1;
+  line-height: 1.2;
 }
 .katex-display {
-  padding-block: 0.25rem;
+  padding-block: 0.75rem;
 }

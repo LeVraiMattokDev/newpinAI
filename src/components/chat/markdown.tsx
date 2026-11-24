@@ -146,7 +146,7 @@ const Block = memo(
 export function Markdown({ content, streaming = false }: { content: string; streaming?: boolean }) {
   const blocks = useMemo(() => splitBlocks(content), [content]);
   return (
-    <div className="md min-w-0 text-[16px] leading-[1.65] break-words [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_:not(pre)>code]:rounded-[2px] [&_:not(pre)>code]:bg-surface-2 [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.875em]">
+    <div className="md min-w-0 text-[16px] leading-[1.65] break-words [&_.katex-display]:overflow-x-auto [&_:not(pre)>code]:rounded-[2px] [&_:not(pre)>code]:bg-surface-2 [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.875em]">
       {blocks.map((b, i) => (
         <Block key={i} text={b} caret={streaming && i === blocks.length - 1} />
       ))}

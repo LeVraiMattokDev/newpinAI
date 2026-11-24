@@ -64,12 +64,14 @@ export default async function LandingPage() {
         title={m.week.title}
         coordinate={m.week.coordinate}
         notes={<Notes items={m.week.notes} />}
-        after={<WeekRule ruleLabel={m.week.ruleLabel} copy={m.week.explorer} />}
       >
         <div className="max-w-[68ch] space-y-4 text-fg-2">
           {m.week.body.map((p) => (
             <p key={p}>{p}</p>
           ))}
+        </div>
+        <div className="mt-8">
+          <WeekRule ruleLabel={m.week.ruleLabel} copy={m.week.explorer} />
         </div>
       </Section>
 

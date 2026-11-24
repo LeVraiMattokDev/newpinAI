@@ -162,7 +162,7 @@ export const marketing = {
       },
       {
         q: "What happens when I reach $0?",
-        a: "Requests pause until the next renewal. You can see your remaining credit on the credit rule at the top of the app.",
+        a: "Requests pause until the next renewal. You can see your remaining credit in the app: on the credit rule in the sidebar and on the Usage page, and as a balance in the top bar on a phone.",
       },
       {
         q: "Does unused credit roll over?",

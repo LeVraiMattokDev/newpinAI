@@ -1,8 +1,9 @@
 "use client";
 
+import { Check } from "@phosphor-icons/react";
 import { cn } from "@/lib/cn";
 
-/** Square-cornered toggle. The knob slides 160ms; the on state uses the accent. */
+/** Square-cornered toggle. The knob slides 160ms; the on state is a filled ink track with a check mark and the knob at the right (never the accent). */
 export function Switch({
   checked,
   onChange,
@@ -33,6 +34,7 @@ export function Switch({
         className,
       )}
     >
+      {checked && !disabled ? <Check aria-hidden size={10} weight="bold" className="absolute top-1/2 left-[4px] -translate-y-1/2 text-bg" /> : null}
       <span
         className={cn(
           "absolute top-[2px] size-3.5 rounded-[1px] transition-[left,background-color] duration-[160ms] ease-[var(--ease-out)]",

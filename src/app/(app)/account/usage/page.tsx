@@ -20,7 +20,7 @@ const DEMO_NOTE = "Demo mode: replies are canned, not from a model. They are ded
 
 function Block({ id, title, lead, children }: { id: string; title: string; lead?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="border-t border-line py-8 lg:py-10">
+    <section aria-labelledby={id} className="border-t border-line py-6 lg:py-8">
       <h2 id={id} className="type-h3">
         {title}
       </h2>
@@ -58,7 +58,7 @@ export default async function UsagePage() {
     <>
       <PageHeading title="Usage" lead="What your weekly credit has paid for, and what is left." />
 
-      <section aria-label="Credit remaining" className="grid gap-x-6 gap-y-8 border-t border-line pt-8 pb-10 lg:grid-cols-12">
+      <section aria-label="Credit remaining" className="grid gap-x-6 gap-y-8 border-t border-line pt-6 pb-8 lg:grid-cols-12">
         {canUse ? (
           <>
             <div className="min-w-0 lg:col-span-8">
@@ -124,7 +124,7 @@ export default async function UsagePage() {
           )}
         </Block>
 
-        <Block id="daily" title="Last 28 days" lead="Spend per day. The current credit week is in pink.">
+        <Block id="daily" title="Last 28 days" lead={usage.daily.filter((d) => (d.cost ?? 0) > 0 || (d.requests ?? 0) > 0).length >= 7 ? "Spend per day. The current credit week is in pink." : "Spend per day, for the days with activity. A chart appears once there are 7 days of activity."}>
           <DailyChart daily={usage.daily} weekStart={wallet.periodStart} now={now} />
         </Block>
 

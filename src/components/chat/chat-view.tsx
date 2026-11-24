@@ -10,7 +10,9 @@ import { Dialog } from "@/components/ui/dialog";
 import { Menu, MenuItem } from "@/components/ui/menu";
 import { Kbd, Skeleton } from "@/components/ui/misc";
 import { ChatHttpError, notifyUsageChanged, streamChat, type ClientEvent } from "@/lib/chat-stream";
+import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/cn";
+import { formatMicros } from "@/lib/money";
 import { useChatShell } from "./chat-context";
 import { copyText } from "./clipboard";
 import { Composer, COLUMN, GRID } from "./composer";
@@ -92,7 +94,10 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const following = useRef(true);
+  // Opening an existing conversation lands on the start of its last turn; following the bottom only begins once a reply streams.
+  const startAnchored = (loaded?.messages.length ?? 0) > 0 && !loaded?.messages.some((m) => m.status === "streaming");
+  const anchorLast = useRef(startAnchored);
+  const following = useRef(!startAnchored);
   const lastTop = useRef(0);
 
   const setMsgs = useCallback((fn: (prev: Msg[]) => Msg[]) => {
@@ -130,7 +135,8 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
       setConvTitle(r.conversation.title);
       setConvModel(r.conversation.modelSlug);
       setConvPinned(r.conversation.pinned);
-      following.current = true;
+      anchorLast.current = r.messages.length > 0 && !r.messages.some((m) => m.status === "streaming");
+      following.current = !anchorLast.current;
       setLoad("ready");
     });
     return () => {
@@ -175,7 +181,15 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
     const content = contentRef.current;
     if (!content) return;
     const ro = new ResizeObserver(() => {
-      if (following.current) {
+      if (anchorLast.current) {
+        const el = scrollerRef.current;
+        const arts = content.querySelectorAll("article");
+        const art = arts[arts.length - 1];
+        if (el && art) {
+          el.scrollTop = art.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 8;
+          lastTop.current = el.scrollTop;
+        }
+      } else if (following.current) {
         const el = scrollerRef.current;
         if (el) {
           el.scrollTop = el.scrollHeight;
@@ -186,6 +200,10 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
     ro.observe(content);
     return () => ro.disconnect();
   }, [load]);
+
+  const releaseAnchor = () => {
+    anchorLast.current = false;
+  };
 
   const onScroll = () => {
     const el = scrollerRef.current;
@@ -230,6 +248,7 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
       setBusy(true);
       setStopping(false);
       setAnnounce("");
+      anchorLast.current = false;
       following.current = true;
 
       const pend = { text: "", reasoning: "" };
@@ -485,7 +504,7 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
       />
 
       <div className="relative min-h-0 flex-1">
-        <div ref={scrollerRef} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain" tabIndex={-1} aria-label="Conversation transcript" role="region">
+        <div ref={scrollerRef} onScroll={onScroll} onWheel={releaseAnchor} onTouchMove={releaseAnchor} onKeyDown={releaseAnchor} className="h-full overflow-y-auto overscroll-contain" tabIndex={-1} aria-label="Conversation transcript" role="region">
           <div ref={contentRef} className={cn(COLUMN, "pt-2 pb-6", load === "ready" && turns.length === 0 && "flex min-h-full flex-col")}>
             {load === "loading" ? <TranscriptSkeleton /> : null}
             {load === "notfound" ? <NotFound /> : null}
@@ -545,6 +564,7 @@ export function ChatView({ conversationId, initial }: { conversationId: string |
           onJump={
             !atBottom && turns.length > 0
               ? () => {
+                  anchorLast.current = false;
                   following.current = true;
                   scrollToBottom(true);
                 }
@@ -589,6 +609,7 @@ function TopBar({ convId, title, pinned, actions }: { convId: string | null; tit
       <button type="button" onClick={shell.openDrawer} aria-label="Open conversations" title="Conversations" className="grid size-10 shrink-0 place-items-center text-fg-2 hover:text-fg lg:hidden">
         <List size={20} />
       </button>
+      <LogoMark className="mr-1 shrink-0 lg:hidden" />
       <div className="min-w-0 flex-1">
         {editing ? (
           <Input
@@ -614,6 +635,15 @@ function TopBar({ convId, title, pinned, actions }: { convId: string | null; tit
           <h1 className={cn("truncate px-1 text-sm font-medium text-fg", !title && "sr-only")}>{title || "New conversation"}</h1>
         )}
       </div>
+      {shell.catalog ? (
+        <Link
+          href={shell.catalog.access === "no_subscription" ? "/pricing" : "/account/usage"}
+          aria-label={shell.catalog.access === "no_subscription" ? "No plan, see pricing" : "Credit left, view usage"}
+          className="inline-flex h-10 shrink-0 items-center px-1.5 font-mono text-xs text-fg-2 hover:text-fg lg:hidden"
+        >
+          {shell.catalog.access === "no_subscription" ? "No plan" : shell.wallet ? `${formatMicros(shell.wallet.remaining)} left` : null}
+        </Link>
+      ) : null}
       {showActions ? (
         <>
           <div className="hidden shrink-0 items-center gap-0.5 md:flex">

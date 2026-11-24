@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { copyText } from "./clipboard";
 
@@ -21,11 +21,20 @@ async function highlight(code: string, lang: string): Promise<string | null> {
   return h.codeToHtml(code, { lang: key, themes: THEMES, defaultColor: false });
 }
 
+function subNarrow(cb: () => void) {
+  const mq = window.matchMedia("(max-width: 639px)");
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+
 /** Square code block on surface-2: language label, copy button, lazy syntax highlighting. */
 export function CodeBlock({ code, lang }: { code: string; lang: string }) {
   const [hl, setHl] = useState<{ code: string; lang: string; html: string } | null>(null);
   const [copied, setCopied] = useState(false);
-  const [wrap, setWrap] = useState(false);
+  // Phones wrap by default so code never runs under the screen edge; the toggle still overrides.
+  const narrow = useSyncExternalStore(subNarrow, () => window.matchMedia("(max-width: 639px)").matches, () => false);
+  const [wrapChoice, setWrap] = useState<boolean | null>(null);
+  const wrap = wrapChoice ?? narrow;
 
   // Debounced so a block that is still streaming is not re-highlighted on every word.
   useEffect(() => {
@@ -56,7 +65,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }) {
       <figcaption className="flex h-8 items-center justify-between border-b border-line pr-1 pl-4 sm:pl-3 [@media(pointer:coarse)]:h-10">
         <span className="font-mono text-xs text-fg-3">{lang || "text"}</span>
         <span className="flex items-center">
-          <button type="button" onClick={() => setWrap((w) => !w)} aria-pressed={wrap} title="Wrap long lines" className={cn(btn, wrap && "text-fg underline underline-offset-4")}>
+          <button type="button" onClick={() => setWrap(!wrap)} aria-pressed={wrap} title="Wrap long lines" className={cn(btn, wrap && "text-fg underline underline-offset-4")}>
             Wrap
           </button>
           <button type="button" onClick={copy} aria-label={copied ? "Copied" : "Copy code"} title="Copy code" className={btn}>

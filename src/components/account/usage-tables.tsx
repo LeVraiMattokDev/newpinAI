@@ -39,7 +39,11 @@ export function ByModelTable({ rows, names }: { rows: UsageSummary["byModel"]; n
         <tbody>
           {sorted.map((r) => (
             <tr key={r.modelSlug} className="border-t border-line">
-              <th scope="row" className={cn(td, "font-medium")}>{names[r.modelSlug] ?? r.modelSlug}</th>
+              <th scope="row" className={cn(td, "font-medium")}>{names[r.modelSlug] ?? r.modelSlug}
+                <span className="block font-mono text-xs font-normal text-fg-3 sm:hidden">
+                  {nf.format(r.inputTokens ?? 0)} in · {nf.format(r.outputTokens ?? 0)} out
+                </span>
+              </th>
               <td className={cn(td, "text-right font-mono")}>{nf.format(r.requests)}</td>
               <td className={cn(td, "hidden text-right font-mono sm:table-cell")}>{nf.format(r.inputTokens ?? 0)}</td>
               <td className={cn(td, "hidden text-right font-mono sm:table-cell")}>{nf.format(r.outputTokens ?? 0)}</td>

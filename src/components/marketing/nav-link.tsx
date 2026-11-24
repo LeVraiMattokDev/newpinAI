@@ -14,7 +14,7 @@ export function NavLink({ href, className, children }: { href: string; className
       aria-current={current ? "page" : undefined}
       className={cn(
         "relative",
-        current && "text-fg after:absolute after:inset-x-3 after:-bottom-[10px] after:h-0.5 after:bg-accent",
+        current && "text-fg after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:bg-accent",
         className,
       )}
     >

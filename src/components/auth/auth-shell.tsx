@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
+import { cn } from "@/lib/cn";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 const facts = [
@@ -106,7 +107,7 @@ export function AuthShell({
           <div className="mt-8">{children}</div>
           {footer ? <div className="mt-8 border-t border-line pt-5 text-sm text-fg-2">{footer}</div> : null}
           {note ? <div className="mt-4 text-[13px] leading-[1.5] text-fg-3 lg:hidden">{note}</div> : null}
-          <p className="mt-6 text-[13px] text-fg-3 lg:hidden">
+          <p className={cn("mt-6 text-[13px] text-fg-3 lg:hidden", note && "hidden")}>
             <Link href="/terms" className="underline hover:text-fg">
               Terms
             </Link>

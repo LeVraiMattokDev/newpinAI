@@ -44,7 +44,7 @@ export function PasswordForm() {
       <PasswordField label="New password" name="newPassword" value={next} onChange={setNext} error={fields.newPassword} hint="At least 10 characters." autoComplete="new-password" />
       <FormError message={error} />
       <div className="flex items-center gap-3">
-        <Button type="submit" variant="secondary" loading={busy}>
+        <Button type="submit" variant="secondary" loading={busy} disabled={!current || next.length < 10}>
           Change password
         </Button>
         <SavedNote show={saved} text="Password changed" />

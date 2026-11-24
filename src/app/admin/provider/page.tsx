@@ -40,7 +40,30 @@ export default async function ProviderPage() {
       ) : null}
 
       <Section title="Recent provider events" id="events">
-        <TableWrap label="Recent provider events" maxH="max-h-[60vh]">
+        {/* Below md: one stacked entry per event so no column is cut off. */}
+        <div className="md:hidden">
+          {events.length === 0 ? (
+            <p className="border-y border-line py-3 text-sm text-fg-3">No events yet.</p>
+          ) : (
+            <ul aria-label="Recent provider events" className="border-t border-line">
+              {events.map((e) => (
+                <li key={e.id} className="border-b border-line py-2.5 text-[13px]">
+                  <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-mono text-fg-2">{fmtDateTime(e.createdAt)}</span>
+                    <StatusText tone={e.level === "error" ? "danger" : "neutral"}>{e.level}</StatusText>
+                    <span className="font-mono text-fg-3">{e.httpStatus ?? "—"}</span>
+                  </p>
+                  <p className="mt-0.5 font-mono break-words text-fg">
+                    {e.code}
+                    <span className="text-fg-3"> · {e.modelSlug ?? "—"}</span>
+                  </p>
+                  <p className="mt-0.5 break-words text-fg-2">{e.message}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <TableWrap label="Recent provider events" maxH="max-h-[60vh]" className="hidden md:block">
           <thead>
             <tr>
               <Th>Time</Th>

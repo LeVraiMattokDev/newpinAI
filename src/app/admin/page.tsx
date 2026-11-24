@@ -39,14 +39,14 @@ export default async function OverviewPage() {
       <Section title="Ledger" className="border-t-0 pt-0">
         {/* One grid, shared row tracks: hairlines line up across both columns. */}
         <dl className="grid gap-x-10 border-t border-line md:grid-flow-col md:grid-rows-6">
-          <Row label="Total users">{t.users}</Row>
+          <Row label="Total users" note="All registered accounts">{t.users}</Row>
           <Row label="Active users, 7 days" note="Sent at least one request">{t.activeUsers7d}</Row>
-          <Row label="Active plans / capacity limit" accent={attention === "capacity"} note={`${o.capacity.available} slots free`}>
-            {o.capacity.active} / {o.capacity.limit}
-          </Row>
+          <Row label="Active plans" note={`Capacity limit ${o.capacity.limit}`}>{o.capacity.active}</Row>
+          <Row label="Plan slots free" accent={attention === "capacity"} note="Open to new subscribers">{o.capacity.available}</Row>
           <Row label="Monthly recurring revenue" note="Theoretical: payments not live">{mrr}</Row>
-          <Row label="Requests, 7 days">{t.requests7d}</Row>
-          <Row label="Provider errors, 7 days" danger={t.providerErrors7d > 0} note={t.providerErrors7d ? <Link href="/admin/provider#events" className="text-fg-2 underline">View events</Link> : undefined}>
+          <Row label="Plan allowance" note="Per subscriber, per week">{usd(o.plan.weeklyAllowance)}</Row>
+          <Row label="Requests, 7 days" note="Chat requests sent">{t.requests7d}</Row>
+          <Row label="Provider errors, 7 days" danger={t.providerErrors7d > 0} note={t.providerErrors7d ? <Link href="/admin/provider#events" className="text-fg-2 underline">View events</Link> : "None recorded"}>
             {t.providerErrors7d}
           </Row>
           <Row label="Consumption, 7 days" note={`Real ${usd(t.cost7d - t.demoCost7d)} · Demo ${usd(t.demoCost7d)}`}>{usd(t.cost7d)}</Row>
@@ -54,8 +54,7 @@ export default async function OverviewPage() {
           <Row label="Provider budget remaining" accent={attention === "budget"} note={p ? `${p.label} · ${p.budgetPeriod}` : "No provider account"}>
             {p ? `${usd(p.remaining)} of ${usd(p.budget)}` : "—"}
           </Row>
-          <Row label="Next provider renewal" note={p ? undefined : "No provider account"}>{p ? fmtDateTime(p.periodEnd) : "—"}</Row>
-          <Row label="Plan allowance" note="Per subscriber, per week">{usd(o.plan.weeklyAllowance)}</Row>
+          <Row label="Next provider renewal" note={p ? "Budget period resets" : "No provider account"}>{p ? fmtDateTime(p.periodEnd) : "—"}</Row>
         </dl>
         {p ? (
           <div className="mt-6 max-w-2xl">
